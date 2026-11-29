@@ -14,7 +14,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Chakra+Petch:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 <style>
 :root{
@@ -264,6 +264,98 @@ body:has(.quest){background:#06122b;}
   .q-brand{position:sticky;top:56px;padding-top:30px;}
 }
 @media (prefers-reduced-motion:reduce){.q-brand,.q-side,.medal .ring circle{animation:none!important;}}
+
+/* ---------- Tema futuristik: gerbang petualangan ---------- */
+body:has(.quest),#app:has(.quest){background:#03061a;}
+.quest{--cy:#4fe3ff;--vi:#8b6cff;--au:#ffc94a;isolation:isolate;
+ background:radial-gradient(60% 38% at 12% 8%,rgba(111,76,255,.34),transparent 70%),radial-gradient(55% 40% at 95% 38%,rgba(0,186,255,.20),transparent 70%),linear-gradient(#050a26,#03061a 75%);}
+.quest::before{border-color:rgba(79,227,255,.16);z-index:0;}
+.sky{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;}
+.stars{position:absolute;inset:-220px 0 0;background-repeat:repeat;
+ background-image:radial-gradient(1.4px 1.4px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 130px 80px,#bfe9ff,transparent),radial-gradient(1.2px 1.2px at 75px 170px,#fff,transparent),radial-gradient(1px 1px at 190px 140px,#d8ccff,transparent);
+ background-size:220px 220px;animation:drift 26s linear infinite;opacity:.65;}
+.stars.far{background-size:140px 140px;opacity:.28;animation-duration:44s;}
+@keyframes drift{to{transform:translateY(220px)}}
+.horizon{position:absolute;left:-60%;right:-60%;bottom:0;height:260px;transform:perspective(300px) rotateX(62deg);transform-origin:bottom;
+ background-image:linear-gradient(rgba(79,227,255,.34) 1px,transparent 1px),linear-gradient(90deg,rgba(139,108,255,.34) 1px,transparent 1px);background-size:46px 46px;
+ -webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000);animation:ground 2.4s linear infinite;}
+@keyframes ground{to{background-position:0 46px,0 0}}
+.comet{position:absolute;top:9%;left:-130px;width:110px;height:1.5px;background:linear-gradient(90deg,transparent,#fff);transform:rotate(18deg);opacity:0;animation:comet 7s 1.5s ease-in infinite;}
+@keyframes comet{0%{opacity:0;translate:0 0}3%{opacity:.9}16%,100%{opacity:0;translate:130vw 42vw}}
+
+/* logo sebagai inti portal */
+.portal{position:relative;width:176px;height:176px;margin:0 auto;display:grid;place-items:center;}
+.portal .medal .ring{display:none;}
+.portal .medal .disc{inset:4%;box-shadow:0 0 0 3px rgba(255,201,74,.9),0 0 34px 6px rgba(79,227,255,.45);}
+.portal>i{position:absolute;border-radius:50%;pointer-events:none;}
+.portal>i:nth-child(1){inset:16px;background:conic-gradient(transparent 0 20%,var(--cy) 42%,transparent 43% 70%,var(--vi) 92%,transparent 93%);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0);mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0);animation:spin 5s linear infinite;}
+.portal>i:nth-child(2){inset:2px;border:1px dashed rgba(79,227,255,.4);animation:spin 30s linear infinite reverse;}
+.portal>i:nth-child(2)::after{content:"";position:absolute;top:-5px;left:calc(50% - 5px);width:10px;height:10px;border-radius:50%;background:var(--au);box-shadow:0 0 14px 3px var(--au);}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.q-school{font-family:'Chakra Petch',sans-serif;font-size:19px;letter-spacing:.02em;margin-top:12px;}
+.q-title{font-family:'Chakra Petch',sans-serif;font-size:35px;letter-spacing:.01em;
+ background:linear-gradient(100deg,#fff 20%,#8ff0ff 50%,#b7a2ff 80%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(79,227,255,.3));}
+.eyebrow{display:flex;width:max-content;max-width:100%;margin:0 auto 10px;align-items:center;gap:8px;padding:6px 13px;border-radius:99px;border:1px solid rgba(79,227,255,.35);background:rgba(79,227,255,.08);color:#a9f0ff;font:600 12.5px 'Chakra Petch',sans-serif;}
+.eyebrow::before{content:"";width:7px;height:7px;border-radius:50%;background:#4dffb0;box-shadow:0 0 10px #4dffb0;animation:blink 1.6s ease-in-out infinite;}
+@keyframes blink{50%{opacity:.3}}
+.rule{margin:16px auto;} .rule i{background:var(--cy);box-shadow:0 0 12px var(--cy);}
+.rule::before{background:linear-gradient(90deg,transparent,rgba(79,227,255,.7));} .rule::after{background:linear-gradient(270deg,transparent,rgba(139,108,255,.8));}
+
+/* gerbang pilihan peran */
+.gate{position:relative;display:flex;align-items:center;gap:15px;width:100%;padding:17px 16px;margin-bottom:14px;border:1px solid transparent;border-radius:18px;text-align:left;font:inherit;color:#fff;cursor:pointer;overflow:hidden;
+ background:linear-gradient(#0b1440,#0b1440) padding-box,linear-gradient(115deg,var(--c1),rgba(255,255,255,.08) 45%,var(--c2)) border-box;
+ box-shadow:0 14px 34px -18px var(--c1);transition:transform .2s,box-shadow .2s;}
+.gate.siswa{--c1:#4fe3ff;--c2:#ffc94a;} .gate.guru{--c1:#8b6cff;--c2:#4fe3ff;}
+.gate::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.13),transparent);animation:sheen 5s ease-in-out infinite;}
+@keyframes sheen{0%,60%{left:-60%}100%{left:130%}}
+.gate:hover{transform:translateY(-3px);box-shadow:0 20px 40px -16px var(--c1);} .gate:active{transform:scale(.98);}
+.gate .art{width:66px;height:66px;flex:none;filter:drop-shadow(0 0 9px color-mix(in srgb,var(--c1) 65%,transparent));}
+.gate:hover .art{animation:float 1.4s ease-in-out infinite;}
+@keyframes float{50%{transform:translateY(-5px)}}
+.gate span{flex:1;min-width:0;} .gate b{display:block;font:700 18px 'Chakra Petch',sans-serif;} .gate small{display:block;color:#b9c8ee;font-size:12.5px;margin-top:3px;line-height:1.45;}
+.gate .go{width:20px;height:20px;flex:none;color:var(--c1);}
+.feat{gap:10px;} .feat>div{padding:12px 6px;border-radius:14px;border:1px solid rgba(139,108,255,.28);background:rgba(20,28,82,.55);color:#c9d5f5;}
+.feat svg{width:34px;height:34px;color:var(--cy);filter:drop-shadow(0 0 6px rgba(79,227,255,.7));}
+
+/* panel kaca */
+.panel{position:relative;color:#e9eefb;border:1px solid transparent;border-radius:20px;padding:20px;text-align:center;
+ background:linear-gradient(rgba(10,18,56,.94),rgba(10,18,56,.94)) padding-box,linear-gradient(140deg,var(--cy),rgba(255,255,255,.08) 45%,var(--vi)) border-box;box-shadow:0 0 44px -14px rgba(79,227,255,.55);}
+.panel .art{width:92px;height:92px;display:block;margin:-4px auto 8px;filter:drop-shadow(0 0 12px rgba(79,227,255,.55));animation:float 3.2s ease-in-out infinite;}
+.panel label{color:#a9f0ff;font:600 14px 'Chakra Petch',sans-serif;margin-bottom:12px;}
+.panel input{background:#050b2b;color:#fff;border:1px solid rgba(79,227,255,.35);}
+.panel input::placeholder{color:#6678ad;}
+.panel input:focus{background:#050b2b;border-color:var(--cy);box-shadow:0 0 0 3px rgba(79,227,255,.18),0 0 22px -4px var(--cy);}
+.codebox{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-bottom:10px;}
+.codebox span{height:56px;display:grid;place-items:center;border-radius:11px;background:#050b2b;border:1px solid rgba(79,227,255,.32);font:700 25px 'Chakra Petch',sans-serif;color:#fff;transition:.15s;}
+.codebox span.full{border-color:var(--cy);background:#0b1c52;box-shadow:0 0 16px -3px var(--cy);}
+.codebox:focus-within span.next{border-color:var(--au);box-shadow:0 0 14px -3px var(--au);animation:blink 1.1s ease-in-out infinite;}
+.panel .codebox input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;box-shadow:none;text-transform:uppercase;}
+.panel .codebox input::selection{background:transparent;}
+.energy{height:5px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;margin-bottom:8px;}
+.energy i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--vi),var(--cy),var(--au));transition:width .25s;}
+.panel .hint{font-size:12.5px;color:#9fb2e2;margin:0 0 14px;}
+.launch{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:15px;border:0;border-radius:13px;cursor:pointer;color:#04102e;font:700 17px 'Chakra Petch',sans-serif;background:linear-gradient(100deg,#4fe3ff,#8ff0d8 55%,#ffd566);box-shadow:0 0 26px -6px var(--cy);transition:transform .15s,filter .15s;}
+.launch:hover{filter:brightness(1.08);transform:translateY(-2px);} .launch:active{transform:scale(.98);} .launch:disabled{filter:saturate(.4) brightness(.8);cursor:wait;transform:none;}
+.launch svg{width:21px;height:21px;}
+.lfaq h2{font-family:'Chakra Petch',sans-serif;font-size:21px;}
+.lfaq details{border-color:rgba(139,108,255,.3);background:rgba(14,22,68,.72);}
+.lfaq details[open]{border-color:rgba(79,227,255,.65);background:rgba(18,30,84,.9);}
+.lfaq summary::after{color:var(--cy);}
+.lfaq-tabs button[aria-selected=true]{background:linear-gradient(100deg,#4fe3ff,#a692ff);color:#04102e;}
+.qback{border-color:rgba(79,227,255,.45);}
+
+/* animasi lompatan menuju ujian */
+.warp{position:fixed;inset:0;z-index:500;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle,#14247a,#03061a 65%);color:#fff;text-align:center;animation:fadein .2s;}
+.warp u{position:absolute;left:50%;top:50%;width:90px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#aef3ff);transform-origin:0 50%;animation:streak .8s ease-in infinite;}
+@keyframes streak{from{transform:rotate(var(--a)) translateX(60px) scaleX(.2);opacity:0}to{transform:rotate(var(--a)) translateX(75vmax) scaleX(2.2);opacity:1}}
+.warp div{position:relative;padding:0 24px;} .warp .art{width:130px;height:130px;filter:drop-shadow(0 0 22px #4fe3ff);animation:float .7s ease-in-out infinite;}
+.warp b{display:block;font:700 25px 'Chakra Petch',sans-serif;margin-top:12px;} .warp small{color:#b9c8ee;font-size:13.5px;}
+
+@media (min-width:900px){.portal{width:210px;height:210px;} .portal .medal{--s:140px!important;} .q-title{font-size:44px;}}
+@media (max-width:360px){.gate .art{width:50px;height:50px;} .codebox{gap:5px;} .codebox span{height:48px;font-size:21px;}}
+@media (prefers-reduced-motion:reduce){.quest *,.quest *::after,.warp *{animation:none!important;}}
 </style>
 </head>
 <body>
@@ -432,9 +524,9 @@ const sv = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const IC = {
   siswa: sv('<path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11.5V16c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-4.5"/>'),
   guru: sv('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),
-  teori: sv('<path d="M5 4h10a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h10"/>'),
-  praktik: sv('<rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9l3 2.5L7 14M12 14h5"/>'),
-  nilai: sv('<circle cx="12" cy="9" r="5"/><path d="M9 13.5L8 21l4-2 4 2-1-7.5"/>'),
+  teori: sv('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>'),
+  praktik: sv('<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 10l2.500 2L9 14M13 14h3M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>'),
+  nilai: sv('<path d="M7 4h10v5a5 5 0 01-10 0z"/><path d="M7 6H4c0 3 1 4.500 3.500 5M17 6h3c0 3-1 4.500-3.500 5M12 14v3M8 20h8M9.500 17h5"/>'),
   back: sv('<path d="M15 5l-7 7 7 7"/>')
 };
 const ico = p => sv(p).replace('<svg ','<svg class="i" ');
@@ -452,6 +544,21 @@ function logo(size){
     <div class="disc"><img src="${LOGO_URL}" alt="Logo SMK Ciledug Al Musaddadiyah" referrerpolicy="no-referrer" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><b class="mono">CALM</b></div></div>`;
 }
 const RULE = '<div class="rule"><i></i></div>';
+const art = body => `<svg class="art" viewBox="0 0 80 80" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const HEX = c => `<path d="M40 3l32 18.5v37L40 77 8 58.500v-37z" fill="${c}" fill-opacity=".14" stroke="${c}" stroke-opacity=".75" stroke-width="1.4"/>`;
+const ART = {
+  roket: art(`${HEX("#4fe3ff")}<g transform="rotate(40 40 40)">
+    <path d="M40 15c9 7 11 20 8 34H32c-3-14-1-27 8-34z" fill="#eef6ff"/>
+    <circle cx="40" cy="32" r="5" fill="#0b3d91" stroke="#4fe3ff" stroke-width="2"/>
+    <path d="M32 39l-8 9v8l9-6zM48 39l8 9v8l-9-6z" fill="#8b6cff"/>
+    <path d="M35 52h10l-5 15z" fill="#ffc94a"/><path d="M38 52h4l-2 8z" fill="#fff"/></g>
+    <path d="M17 24v6M14 27h6M63 55v6M60 58h6" stroke="#ffc94a" stroke-width="1.8"/>`),
+  kendali: art(`${HEX("#8b6cff")}<path d="M40 18l18 7v13c0 12-7.500 20-18 24-10.500-4-18-12-18-24V25z" fill="#18246e" stroke="#b7a2ff" stroke-width="2"/>
+    <circle cx="40" cy="39" r="10" stroke="#4fe3ff" stroke-width="2"/><circle cx="40" cy="39" r="3.500" fill="#ffc94a"/>
+    <path d="M40 24v5M40 49v5M25 39h5M50 39h5" stroke="#4fe3ff" stroke-width="2"/>`)
+};
+const GO = sv('<path d="M5 12h14M13 6l6 6-6 6"/>').replace('<svg ','<svg class="go" ');
+const SKY = '<div class="sky" aria-hidden="true"><div class="stars far"></div><div class="stars"></div><div class="comet"></div><div class="horizon"></div></div>';
 const FAQ_LOGIN = {
   siswa: [
     ["Dari mana saya mendapatkan kode ujian?", "Kode ujian terdiri dari 6 karakter dan dibagikan oleh guru mata pelajaran."],
@@ -486,9 +593,9 @@ function loginFAQ(role){
     ${role ? faqList(role) : faqList("siswa") + faqList("guru",true)}</div>`;
 }
 function qshell(title,sub,size,main,back){
-  return `<div class="quest">${back?`<button class="qback" onclick="nav('home')" aria-label="Kembali">${IC.back}</button>`:""}
+  return `<div class="quest">${SKY}${back?`<button class="qback" onclick="nav('home')" aria-label="Kembali">${IC.back}</button>`:""}
     <div class="q-wrap">
-      <section class="q-brand">${logo(size)}
+      <section class="q-brand"><div class="portal"><i></i><i></i>${logo(size)}</div>
         <div class="q-school">SMKS Ciledug Al Musaddadiyah</div>
         <p class="q-meta">Garut, Jawa Barat · Akreditasi A · Sejak 1996</p>
         ${RULE}
@@ -502,26 +609,50 @@ function qshell(title,sub,size,main,back){
   </div>`;
 }
 function viewHome(){
-  return qshell("Ujian Berbasis Komputer", "Soal teori dan simulasi praktik untuk Teknik Komputer &amp; Jaringan dan Bisnis Digital.", 116, `
-    <button class="qbtn gold" onclick="nav('studentJoin')"><span class="qi">${IC.siswa}</span><span><b>Masuk sebagai Siswa</b><small>Gunakan kode ujian dari guru</small></span></button>
-    <button class="qbtn line" onclick="nav('teacherLogin')"><span class="qi">${IC.guru}</span><span><b>Masuk sebagai Guru</b><small>Kelola ujian dan hasil</small></span></button>
+  return qshell("Petualangan Ilmu Dimulai", "Siapkan dirimu, taklukkan misi teori dan simulasi praktik, lalu buktikan kemampuanmu.", 112, `
+    <div class="eyebrow">Ujian Berbasis Komputer</div>
+    <button class="gate siswa" onclick="nav('studentJoin')">${ART.roket}<span><b>Mulai Petualangan</b><small>Masuk sebagai Siswa dengan kode ujian dari guru</small></span>${GO}</button>
+    <button class="gate guru" onclick="nav('teacherLogin')">${ART.kendali}<span><b>Pusat Kendali</b><small>Masuk sebagai Guru untuk mengelola ujian dan hasil</small></span>${GO}</button>
     ${!firebaseReady ? `<p class="q-warn">API_URL belum diisi. Lihat petunjuk di Code.gs.</p>` : ""}
-    <div class="feat"><div>${IC.teori}Soal teori</div><div>${IC.praktik}Simulasi praktik</div><div>${IC.nilai}Nilai otomatis</div></div>
+    <div class="feat"><div>${IC.teori}Misi Teori</div><div>${IC.praktik}Misi Praktik</div><div>${IC.nilai}Skor Otomatis</div></div>
     ${loginFAQ()}`);
 }
+function typeCode(el){
+  el.value = el.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+  const v = el.value;
+  document.querySelectorAll("#codeCells span").forEach((c,i)=>{
+    c.textContent = v[i]||""; c.className = v[i] ? "full" : (i===v.length ? "next" : "");
+  });
+  document.getElementById("energy").style.width = (v.length/6*100)+"%";
+  document.getElementById("codeHint").textContent = v.length===6 ? "Kode lengkap. Siap berangkat!" : "Masukkan 6 karakter kode dari gurumu.";
+}
 function viewStudentJoin(){
-  return qshell("Masuk Ujian", "Masukkan kode ujian yang diberikan gurumu.", 104, `
-    <div class="panel"><label for="joinCode">Kode ujian</label>
-      <input id="joinCode" placeholder="A1B2C3" style="text-transform:uppercase;letter-spacing:7px;font-weight:800;font-size:24px;text-align:center" maxlength="6" autocomplete="off" onkeydown="if(event.key==='Enter')findExam()">
-      <button class="qbtn navy c" onclick="findExam()"><b>Lanjutkan</b></button></div>
+  return qshell("Buka Gerbang Misi", "Kode ujian adalah kuncimu. Tarik napas, berdoa, lalu berangkat.", 100, `
+    <div class="panel">${ART.roket}<label for="joinCode">Kode ujian</label>
+      <div class="codebox" id="codeCells">${[0,1,2,3,4,5].map(i=>`<span class="${i?"":"next"}"></span>`).join("")}
+        <input id="joinCode" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kode ujian, 6 karakter" oninput="typeCode(this)" onkeydown="if(event.key==='Enter')findExam()"></div>
+      <div class="energy"><i id="energy"></i></div>
+      <p class="hint" id="codeHint" aria-live="polite">Masukkan 6 karakter kode dari gurumu.</p>
+      <button class="launch" id="btnJoin" onclick="findExam()"><span id="joinLabel">Luncurkan</span>${GO}</button></div>
     ${loginFAQ("siswa")}`, true);
 }
 function viewTeacherLogin(){
-  return qshell("Masuk Guru", "Kelola ujian, soal, dan rekap nilai.", 104, `
-    <div class="panel"><label for="pw">Kata sandi guru</label>
+  return qshell("Pusat Kendali Guru", "Rancang misi, pantau peserta, dan lihat rekap nilai.", 100, `
+    <div class="panel">${ART.kendali}<label for="pw">Kata sandi guru</label>
       <input id="pw" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password" onkeydown="if(event.key==='Enter')teacherLogin()">
-      <button class="qbtn navy c" onclick="teacherLogin()"><b>Masuk</b></button></div>
+      <button class="launch" onclick="teacherLogin()">Masuk${GO}</button></div>
     ${loginFAQ("guru")}`, true);
+}
+function warp(){
+  return new Promise(done=>{
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+    const w = document.createElement("div");
+    w.className = "warp"; w.setAttribute("role","status");
+    w.innerHTML = Array.from({length:34},(_,i)=>`<u style="--a:${(i*360/34).toFixed(1)}deg;animation-delay:-${(Math.random()*.8).toFixed(2)}s"></u>`).join("")
+      + `<div>${ART.roket}<b>Gerbang terbuka!</b><small>Bersiaplah, petualanganmu segera dimulai.</small></div>`;
+    document.body.appendChild(w);
+    setTimeout(()=>{ w.remove(); done(); }, 1700);
+  });
 }
 
 /* ============================================================
@@ -907,16 +1038,29 @@ function exportRecap(){
 /* ============================================================
    9) VIEW: STUDENT JOIN
    ============================================================ */
+let joining = false;
+function joinBusy(on){
+  joining = on;
+  const b = document.getElementById("btnJoin"), l = document.getElementById("joinLabel");
+  if(b) b.disabled = on;
+  if(l) l.textContent = on ? "Memeriksa kode..." : "Luncurkan";
+}
 async function findExam(){
+  if(joining) return;
   const code = document.getElementById("joinCode").value.trim().toUpperCase();
   if(!code) return toast("Masukkan kode ujian");
   if(!firebaseReady) return toast("API_URL belum diisi");
+  joinBusy(true);
   try{
     const r = await api("getExam",{code});
+    if(state.view !== "studentJoin") return; // siswa sudah menekan kembali
     if(!r.ok) return toast(r.error||"Kode ujian tidak ditemukan",3200);
+    await warp();
+    if(state.view !== "studentJoin") return;
     state.currentExam = r.exam;
     nav("studentInfo");
   }catch(e){ console.error(e); toast("Gagal mencari ujian"); }
+  finally{ joinBusy(false); }
 }
 function viewStudentInfo(){
   const ex = state.currentExam;
