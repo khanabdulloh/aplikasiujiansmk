@@ -472,6 +472,7 @@ img,video,canvas{max-width:100%;}
 .quest{min-height:100vh;min-height:100dvh;}
 
 /* kartu ujian (dashboard) */
+.dash-top{display:flex;flex-wrap:wrap;gap:10px;}
 .dash-top .btn{width:100%;}
 .exam-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));}
 .exam-grid .card{margin:0;display:flex;flex-direction:column;}
@@ -707,6 +708,11 @@ const TOKA = ["save","submit","foto"];
 const tokKey = (e,n) => "calm_tok|" + e + "|" + String(n).trim().toUpperCase();
 const getTok = (e,n) => { try{ return localStorage.getItem(tokKey(e,n)) || ""; }catch(x){ return ""; } };
 const setTok = (e,n,t) => { try{ localStorage.setItem(tokKey(e,n), t); }catch(x){} };
+/* Sesi guru bertahan saat halaman dimuat ulang (sessionStorage: hilang bila tab ditutup). Server menganggap token berlaku 6 jam. */
+const GURU_KEY = "calm_guru_tok";
+const loadGuruTok = () => { try{ return sessionStorage.getItem(GURU_KEY) || ""; }catch(x){ return ""; } };
+const saveGuruTok = t => { try{ t ? sessionStorage.setItem(GURU_KEY, t) : sessionStorage.removeItem(GURU_KEY); }catch(x){} };
+function teacherLogout(){ state.token = ""; saveGuruTok(""); state.examList = []; nav("home"); }
 async function api(action, data={}, tries=4){
   for(let i=0;i<tries;i++){
     try{
@@ -714,6 +720,9 @@ async function api(action, data={}, tries=4){
       const res = await fetch(API_URL,{method:"POST",keepalive:action==="save" && body.length<60000,headers:{"Content-Type":"text/plain;charset=utf-8"},body});
       const j = await res.json();
       if(j && j.retry && i<tries-1){ await new Promise(r=>setTimeout(r,1500*(i+1)+Math.random()*1500)); continue; } // server padat, belum ada yang tersimpan
+      if(j && !j.ok && data.token && /Sesi guru berakhir/.test(String(j.error||""))){ // token kedaluwarsa di server
+        state.token = ""; saveGuruTok(""); if(state.view!=="home") nav("teacherLogin"); toast("Sesi guru berakhir, silakan masuk lagi", 3500); return j;
+      }
       if(j && !j.ok && j.detail) j.error = (j.error||"") + " [" + j.detail + "]";
       return j;
     }catch(e){
@@ -1052,7 +1061,7 @@ function viewHome(){
   return qshell("Petualangan Ilmu Dimulai", "Siapkan dirimu, taklukkan misi teori dan simulasi praktik, lalu buktikan kemampuanmu.", 112, `
     <div class="eyebrow">Ujian Berbasis Komputer</div>
     <button class="gate siswa" onclick="nav('studentJoin')">${ART.roket}<span><b>Mulai Petualangan</b><small>Masuk sebagai Siswa dengan kode ujian dari guru</small></span>${GO}</button>
-    <button class="gate guru" onclick="nav('teacherLogin')">${ART.kendali}<span><b>Pusat Kendali</b><small>Masuk sebagai Guru untuk mengelola ujian dan hasil</small></span>${GO}</button>
+    <button class="gate guru" onclick="openTeacher()">${ART.kendali}<span><b>Pusat Kendali</b><small>Masuk sebagai Guru untuk mengelola ujian dan hasil</small></span>${GO}</button>
     ${!firebaseReady ? `<p class="q-warn">API_URL belum diisi. Lihat petunjuk di Code.gs.</p>` : ""}
     <div class="feat"><div>${IC.teori}Misi Teori</div><div>${IC.praktik}Misi Praktik</div><div>${IC.nilai}Skor Otomatis</div></div>
     ${homeFAQ()}`);
@@ -1096,9 +1105,12 @@ function warp(){
 /* ============================================================
    5) VIEW: TEACHER LOGIN
    ============================================================ */
+function openTeacher(){
+  if(state.token){ nav("teacherDash"); loadExamList(); } else nav("teacherLogin");
+}
 async function teacherLogin(){
   const r = await api("login",{pw:document.getElementById("pw").value});
-  if(r.ok){ state.token=r.token; loadExamList(); nav("teacherDash"); }
+  if(r.ok){ state.token=r.token; saveGuruTok(r.token); nav("teacherDash"); loadExamList(); }
   else toast(r.error||"Kata sandi salah");
 }
 
@@ -1119,7 +1131,7 @@ function viewTeacherDash(){
   return `
   ${topbar("Dashboard Guru", "nav('home')", "guru")}
   <div class="container fadein">
-    <div class="dash-top"><button class="btn btn-primary" onclick="startNewExam()">+ Buat Ujian Baru</button></div>
+    <div class="dash-top"><button class="btn btn-primary" onclick="startNewExam()">+ Buat Ujian Baru</button><button class="btn btn-outline" onclick="teacherLogout()">Keluar</button></div>
     <div style="height:16px"></div>
     <div class="row-between">
       <h3 style="margin:0">Ujian Saya</h3>
@@ -2549,7 +2561,11 @@ function render(){
     td.textContent = `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
   }
 }
-render();
+(function restoreTeacher(){ // setelah dimuat ulang: kembali ke dashboard bila sesi guru masih berlaku
+  const t = loadGuruTok();
+  if(t && firebaseReady){ state.token = t; state.view = "teacherDash"; render(); loadExamList(); }
+  else render();
+})();
 </script>
 </body>
 </html>
