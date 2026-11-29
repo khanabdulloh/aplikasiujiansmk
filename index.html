@@ -525,7 +525,6 @@ img,video,canvas{max-width:100%;}
 @media (min-width:700px){
   #app{max-width:720px;box-shadow:0 0 60px -20px rgba(7,29,71,.18);}
   .container{padding-top:28px;padding-bottom:56px;padding-left:28px;padding-right:28px;}
-  .q-wrap{max-width:520px;}
   .stats{grid-template-columns:repeat(4,1fr);}
   .rcap-actions{grid-template-columns:1fr 1fr;}
   .dash-top .btn{width:auto;padding-left:28px;padding-right:28px;}
@@ -533,6 +532,8 @@ img,video,canvas{max-width:100%;}
 }
 
 /* komputer */
+@media (min-width:700px) and (max-width:899px){ .q-wrap{max-width:520px;} }
+
 @media (min-width:1000px){
   body[data-view=teacherDash] #app,body[data-view=buildExam] #app,body[data-view=exam] #app{max-width:1120px;}
   body[data-view=recap] #app{max-width:1280px;}
@@ -598,6 +599,7 @@ const state = {
 };
 
 const JURUSAN = ["TKJ","Bisman"];
+const KELAS = ["X","XI","XII"];
 const MAX_ESAI = 10; // batas maksimal soal esai per ujian
 function countEsai(obj){ return ((obj && obj.questions) || []).filter(q=>q.type==="esai").length; }
 
@@ -931,8 +933,7 @@ function viewHome(){
     <button class="gate siswa" onclick="nav('studentJoin')">${ART.roket}<span><b>Mulai Petualangan</b><small>Masuk sebagai Siswa dengan kode ujian dari guru</small></span>${GO}</button>
     <button class="gate guru" onclick="nav('teacherLogin')">${ART.kendali}<span><b>Pusat Kendali</b><small>Masuk sebagai Guru untuk mengelola ujian dan hasil</small></span>${GO}</button>
     ${!firebaseReady ? `<p class="q-warn">API_URL belum diisi. Lihat petunjuk di Code.gs.</p>` : ""}
-    <div class="feat"><div>${IC.teori}Misi Teori</div><div>${IC.praktik}Misi Praktik</div><div>${IC.nilai}Skor Otomatis</div></div>
-    ${loginFAQ()}`);
+    <div class="feat"><div>${IC.teori}Misi Teori</div><div>${IC.praktik}Misi Praktik</div><div>${IC.nilai}Skor Otomatis</div></div>`);
 }
 function typeCode(el){
   el.value = el.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
@@ -950,15 +951,13 @@ function viewStudentJoin(){
         <input id="joinCode" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Kode ujian, 6 karakter" oninput="typeCode(this)" onkeydown="if(event.key==='Enter')findExam()"></div>
       <div class="energy"><i id="energy"></i></div>
       <p class="hint" id="codeHint" aria-live="polite">Masukkan 6 karakter kode dari gurumu.</p>
-      <button class="launch" id="btnJoin" onclick="findExam()"><span id="joinLabel">Luncurkan</span>${GO}</button></div>
-    ${loginFAQ("siswa")}`, true);
+      <button class="launch" id="btnJoin" onclick="findExam()"><span id="joinLabel">Luncurkan</span>${GO}</button></div>`, true);
 }
 function viewTeacherLogin(){
   return qshell("Pusat Kendali Guru", "Rancang misi, pantau peserta, dan lihat rekap nilai.", 100, `
     <div class="panel">${ART.kendali}<label for="pw">Kata sandi guru</label>
       <input id="pw" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password" onkeydown="if(event.key==='Enter')teacherLogin()">
-      <button class="launch" onclick="teacherLogin()">Masuk${GO}</button></div>
-    ${loginFAQ("guru")}`, true);
+      <button class="launch" onclick="teacherLogin()">Masuk${GO}</button></div>`, true);
 }
 function warp(){
   return new Promise(done=>{
@@ -1072,7 +1071,10 @@ function viewBuildExam(){
         <option value="UAS" ${d.periode==="UAS"?"selected":""}>Ujian Akhir Semester (UAS)</option>
       </select>
       <div class="grid2">
-        <div><label>Kelas</label><input id="ex_kelas" value="${esc(d.kelas)}" placeholder="X-1" oninput="state.examDraft.kelas=this.value"></div>
+        <div><label for="ex_kelas">Kelas</label><select id="ex_kelas" onchange="state.examDraft.kelas=this.value">
+          <option value="" disabled ${d.kelas?"":"selected"}>Pilih kelas</option>
+          ${KELAS.map(k=>`<option value="${k}" ${d.kelas===k?"selected":""}>Kelas ${k}</option>`).join("")}
+        </select></div>
         <div><label for="ex_jurusan">Jurusan</label><select id="ex_jurusan" onchange="state.examDraft.jurusan=this.value;render()">
           <option value="" disabled ${d.jurusan?"":"selected"}>Pilih jurusan</option>
           ${JURUSAN.map(j=>`<option value="${j}" ${d.jurusan===j?"selected":""}>${j}</option>`).join("")}
@@ -1281,6 +1283,7 @@ function importExcel(evt){
 async function saveExam(){
   const d = state.examDraft;
   if(!d.title.trim()) return toast("Judul ujian wajib diisi");
+  if(!d.kelas) return toast("Pilih kelas terlebih dahulu");
   if(!d.jurusan) return toast("Pilih jurusan terlebih dahulu");
   if(d.questions.length===0) return toast("Tambahkan minimal 1 soal");
   if(countEsai(d) > MAX_ESAI) return toast(`Maksimal ${MAX_ESAI} soal esai per ujian`);
@@ -1491,24 +1494,6 @@ function viewStudentInfo(){
       <h3>${esc(ex.title)}</h3>
       <p class="muted">${(ex.questions||[]).length} soal · ${ex.duration} menit</p>
     </div>
-    <div class="card tatib-card">
-      <h3 style="color:var(--gold-dark)">${I.scroll} Tata Tertib Ujian</h3>
-      <ul class="tatib-list">
-        <li>Kerjakan ujian secara <b>mandiri dan jujur</b>, tanpa bantuan orang lain, catatan, atau sumber apa pun di luar izin guru.</li>
-        <li>Dilarang membuka aplikasi/tab lain, mencontek, atau bekerja sama dengan peserta lain selama ujian berlangsung.</li>
-        <li>Dilarang keluar tab, membuka aplikasi lain termasuk <b>aplikasi AI</b>, membagi layar, keluar dari layar penuh, memuat ulang halaman, atau menempelkan teks.</li>
-        <li>Sistem memberi <b>2 peringatan</b>. Pada pelanggaran <b>ke-3, ujian dikunci</b> dan Anda harus melapor kepada guru.</li>
-        <li>Sebelum mulai, aktifkan mode <b>Jangan Ganggu</b>, tutup aplikasi lain, dan isi daya baterai.</li>
-        <li>Gunakan waktu yang tersedia dengan bijak; jawaban otomatis terkumpul saat waktu habis.</li>
-      </ul>
-      <div class="tatib-quote">
-        "Sesungguhnya Allah Maha Melihat apa yang kamu kerjakan." Setiap jawaban yang kamu tulis, sekecil apa pun, adalah bentuk kejujuran pada dirimu sendiri dan pada-Nya — jauh lebih berharga daripada sekadar angka.
-      </div>
-      <label class="tatib-check">
-        <input type="checkbox" id="tatib_agree" style="width:auto;margin:0" onchange="document.getElementById('btnMulai').disabled=!this.checked">
-        <span>Saya menyatakan akan mengerjakan ujian ini dengan jujur dan penuh integritas.</span>
-      </label>
-    </div>
     <div class="card">
       <label>Nama Lengkap</label>
       <input id="s_nama" placeholder="NAMA ANDA" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()">
@@ -1530,7 +1515,7 @@ function viewStudentInfo(){
       <input id="s_prodi" placeholder="opsional" value="${esc(ex.prodi||"")}">
       <label>Waktu Pelaksanaan Ujian</label>
       <input id="s_waktu" value="${nowLabel()}" readonly style="background:var(--primary-light);color:var(--primary);font-weight:600">
-      <button class="btn btn-primary" id="btnMulai" disabled onclick="proceedToPhoto()">Lanjut ke Verifikasi Wajah →</button>
+      <button class="btn btn-primary" id="btnMulai" onclick="proceedToPhoto()">Lanjut ke Verifikasi Wajah →</button>
     </div>
   </div>`;
 }
@@ -1586,7 +1571,7 @@ function viewStudentPhoto(){
       ` : `
         <div class="grid2">
           <button class="btn btn-outline" onclick="retakePhoto()">↺ Ambil Ulang</button>
-          <button class="btn btn-success" onclick="beginExam()">✓ Mulai Ujian</button>
+          <button class="btn btn-success" onclick="toTatib()">Lanjut ke Tata Tertib →</button>
         </div>
       `}
     </div>
@@ -1629,7 +1614,48 @@ function capturePhoto(){
   render();
 }
 function retakePhoto(){ state.capturedPhoto = null; render(); }
-function skipPhoto(){ state.capturedPhoto = null; stopCamera(); beginExam(); }
+function skipPhoto(){ state.capturedPhoto = null; stopCamera(); toTatib(); }
+
+/* ============================================================
+   10c) TATA TERTIB (wajib dicentang sebelum soal muncul)
+   ============================================================ */
+function toTatib(){ stopCamera(); nav("studentTatib"); }
+function viewStudentTatib(){
+  const ex = state.currentExam, s = state.pendingStudentInfo || {};
+  return `
+  ${topbar("Tata Tertib Ujian", "nav('studentPhoto')", "siswa")}
+  <div class="container fadein">
+    <div class="card">
+      <h3>${esc(ex.title)}</h3>
+      <p class="muted" style="margin:0">${esc(s.nama||"")} · ${(ex.questions||[]).length} soal · ${ex.duration} menit</p>
+    </div>
+    <div class="card tatib-card">
+      <h3 style="color:var(--gold-dark)">${I.scroll} Baca dengan Saksama</h3>
+      <ul class="tatib-list">
+        <li>Kerjakan ujian secara <b>mandiri dan jujur</b>, tanpa bantuan orang lain, catatan, atau sumber apa pun di luar izin guru.</li>
+        <li>Dilarang membuka aplikasi/tab lain, mencontek, atau bekerja sama dengan peserta lain selama ujian berlangsung.</li>
+        <li>Dilarang keluar tab, membuka aplikasi lain termasuk <b>aplikasi AI</b>, membagi layar, keluar dari layar penuh, memuat ulang halaman, atau menempelkan teks.</li>
+        <li>Sistem memberi <b>2 peringatan</b>. Pada pelanggaran <b>ke-3, ujian dikunci</b> dan Anda harus melapor kepada guru.</li>
+        <li>Ujian berjalan dalam <b>layar penuh</b> dan waktu mulai berjalan begitu Anda menekan tombol Mulai Ujian.</li>
+        <li>Sebelum mulai, aktifkan mode <b>Jangan Ganggu</b>, tutup aplikasi lain, dan pastikan daya baterai cukup.</li>
+        <li>Gunakan waktu yang tersedia dengan bijak; jawaban otomatis terkumpul saat waktu habis.</li>
+      </ul>
+      <div class="tatib-quote">
+        "Sesungguhnya Allah Maha Melihat apa yang kamu kerjakan." Setiap jawaban yang kamu tulis, sekecil apa pun, adalah bentuk kejujuran pada dirimu sendiri dan pada-Nya, jauh lebih berharga daripada sekadar angka.
+      </div>
+      <label class="tatib-check">
+        <input type="checkbox" id="tatib_agree" style="width:20px;height:20px;margin:0;flex:none" onchange="document.getElementById('btnMulai').disabled=!this.checked">
+        <span>Saya sudah membaca dan menyetujui tata tertib di atas, serta akan mengerjakan ujian ini dengan jujur dan penuh integritas.</span>
+      </label>
+    </div>
+    <button class="btn btn-success" id="btnMulai" disabled onclick="startFromTatib()">Mulai Ujian →</button>
+  </div>`;
+}
+function startFromTatib(){
+  const c = document.getElementById("tatib_agree");
+  if(!c || !c.checked) return toast("Centang persetujuan tata tertib terlebih dahulu");
+  beginExam(); // dipanggil langsung dari ketukan tombol agar layar penuh diizinkan
+}
 async function beginExam(){
   const pi = {...state.pendingStudentInfo}, foto = state.capturedPhoto || null, ex = state.currentExam;
   enterFullscreen(); // harus dipanggil langsung dari ketukan tombol
@@ -2176,7 +2202,7 @@ function render(){
     home: viewHome, teacherLogin: viewTeacherLogin, teacherDash: viewTeacherDash,
     buildExam: viewBuildExam, examCreated: viewExamCreated, recap: viewRecap,
     studentJoin: viewStudentJoin, studentInfo: viewStudentInfo, studentPhoto: viewStudentPhoto, exam: viewExam,
-    studentResult: viewStudentResult, locked: viewLocked
+    studentTatib: viewStudentTatib, studentResult: viewStudentResult, locked: viewLocked
   };
   document.body.dataset.view = state.view;
   app.innerHTML = (views[state.view] || viewHome)() + renderFAQModal() + renderPhotoModal() + renderEssayModal() + renderPreview();
