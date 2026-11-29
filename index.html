@@ -535,16 +535,11 @@ img,video,canvas{max-width:100%;}
 @media (min-width:700px) and (max-width:899px){ .q-wrap{max-width:520px;} }
 
 @media (min-width:1000px){
-  body[data-view=teacherDash] #app,body[data-view=buildExam] #app,body[data-view=exam] #app{max-width:1120px;}
+  body[data-view=teacherDash] #app,body[data-view=exam] #app{max-width:1120px;}
+  body[data-view=buildTeori] #app,body[data-view=buildSim] #app{max-width:960px;}
   body[data-view=recap] #app{max-width:1280px;}
   body[data-view=exam] #app,body[data-view=teacherDash] #app,body[data-view=buildExam] #app,body[data-view=recap] #app{min-height:100vh;}
   .container{padding-left:36px;padding-right:36px;}
-
-  /* pembuat soal: 2 kolom */
-  .builder{display:grid;grid-template-columns:360px minmax(0,1fr);column-gap:24px;align-items:start;}
-  .builder>*{grid-column:1;}
-  .builder>.b-qs{grid-column:2;grid-row:1/span 6;}
-  .builder>.b-save{position:sticky;bottom:16px;box-shadow:0 12px 28px -10px rgba(11,122,86,.55);}
 
   /* layar ujian: soal di kiri, navigasi soal di kanan */
   body[data-view=exam] .exam-wrap .container{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:24px;align-items:start;}
@@ -557,6 +552,94 @@ img,video,canvas{max-width:100%;}
   body[data-view=exam] .term-body pre,body[data-view=exam] .term-body .term-in{height:260px;}
 }
 @media (min-width:1400px){ body[data-view=recap] #app{max-width:1360px;} }
+
+/* ============================================================
+   WIZARD PEMBUATAN UJIAN (Info -> Bagian A -> Bagian B)
+   ============================================================ */
+.wiz{list-style:none;margin:0 0 20px;padding:6px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#fff;border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);}
+.wiz li{min-width:0;}
+.wiz button{width:100%;display:flex;align-items:center;gap:11px;padding:10px 12px;border:0;border-radius:13px;background:transparent;font:inherit;color:var(--muted);cursor:pointer;text-align:left;transition:background .15s;}
+.wiz button:hover{background:#f3f6fc;}
+.wiz i{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;font:700 13px 'Chakra Petch',sans-serif;font-style:normal;background:#eef1f8;color:var(--muted);transition:.2s;}
+.wiz i svg{width:16px;height:16px;}
+.wiz span{min-width:0;}
+.wiz b{display:block;font-size:13.5px;color:var(--text);}
+.wiz small{display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wiz li.on button{background:var(--primary-light);}
+.wiz li.on i{background:var(--primary);color:#fff;box-shadow:0 0 0 4px rgba(11,61,145,.13);}
+.wiz li.on b{color:var(--primary);}
+.wiz li.done i{background:var(--gold);color:#3a2a03;}
+@media (max-width:560px){
+  .wiz button{flex-direction:column;text-align:center;gap:6px;padding:10px 4px;}
+  .wiz small{display:none;} .wiz b{font-size:12px;}
+}
+
+.part-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:16px;}
+.part-head h2{font-size:25px;margin:8px 0 4px;letter-spacing:-.02em;}
+.part-head p{margin:0;max-width:520px;font-size:13.5px;}
+.counts{display:flex;gap:8px;flex-wrap:wrap;}
+.counts span{padding:7px 13px;border-radius:999px;background:#fff;border:1px solid var(--border);font-size:12.5px;color:var(--muted);}
+.counts b{color:var(--primary);margin-left:4px;}
+
+.parts-intro{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px;}
+.parts-intro>div{background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow);}
+.parts-intro b{display:block;font-size:16px;margin:10px 0 4px;}
+.parts-intro p{margin:0;font-size:13px;}
+@media (max-width:560px){.parts-intro{grid-template-columns:1fr;}}
+
+.add-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.type-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+.add-btn{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px dashed #b9c5de;border-radius:15px;background:#fff;color:var(--primary);font:700 14.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;text-align:left;transition:.15s;min-width:0;}
+.add-btn:hover{border-color:var(--primary);background:var(--primary-light);transform:translateY(-1px);}
+.add-btn:disabled{opacity:.45;pointer-events:none;}
+.add-btn i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--primary-light);font:600 22px 'Plus Jakarta Sans',sans-serif;font-style:normal;flex:none;}
+.add-btn i svg{width:22px;height:22px;}
+.add-btn.type i{background:#efeaff;color:#5b3fd0;}
+.add-btn span{min-width:0;}
+.add-btn small{display:block;font-weight:500;color:var(--muted);font-size:12px;margin-top:3px;line-height:1.45;}
+.type-grid .add-btn{align-items:flex-start;}
+@media (max-width:760px){.type-grid{grid-template-columns:1fr;}}
+@media (max-width:420px){.add-row{grid-template-columns:1fr;}}
+
+.tool{background:#fff;border:1px solid var(--border);border-radius:15px;margin-bottom:14px;box-shadow:var(--shadow);}
+.tool summary{cursor:pointer;list-style:none;padding:14px 16px;font-weight:700;font-size:14px;color:var(--primary);display:flex;justify-content:space-between;align-items:center;}
+.tool summary::-webkit-details-marker{display:none;}
+.tool summary::after{content:"+";font-size:20px;font-weight:500;color:var(--gold-dark);line-height:1;}
+.tool[open] summary::after{content:"−";}
+.tool-body{padding:0 16px 16px;}
+.tool-body p{margin-bottom:12px;}
+
+.qbuild{background:#fff;border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:15px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow);}
+.qbuild.esai{border-left-color:var(--gold);} .qbuild.sim{border-left-color:#8b6cff;}
+.qbuild .row-between{margin-bottom:12px;}
+.qh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.qnum{display:inline-grid;place-items:center;min-width:36px;height:28px;padding:0 9px;border-radius:9px;background:var(--primary);color:#fff;font:700 13px 'Chakra Petch',sans-serif;}
+.qbuild.sim .qnum{background:#5b3fd0;} .qbuild.esai .qnum{background:var(--gold-dark);}
+.rm{border:0;background:none;color:var(--danger);font:600 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer;padding:8px;border-radius:8px;}
+.rm:hover{background:#fdeaea;}
+.opt-row{display:flex;align-items:center;gap:9px;margin-bottom:8px;}
+.opt-row input[type=radio]{width:20px;height:20px;margin:0;flex:none;accent-color:var(--primary);}
+.opt-row input:not([type=radio]){margin:0;}
+.opt-l{width:26px;height:26px;border-radius:8px;background:#eef1f8;color:var(--primary);display:grid;place-items:center;font:700 12px 'Chakra Petch',sans-serif;flex:none;}
+
+.empty-state{text-align:center;padding:34px 20px;border:1.5px dashed #c5cfe6;border-radius:18px;background:rgba(255,255,255,.6);margin-bottom:14px;}
+.empty-state b{display:block;font-size:16px;margin:10px 0 4px;}
+.empty-state p{max-width:420px;margin:0 auto;font-size:13.5px;}
+.es-ic{width:56px;height:56px;margin:0 auto;border-radius:16px;display:grid;place-items:center;background:var(--primary-light);color:var(--primary);}
+.es-ic svg{width:28px;height:28px;}
+
+.sumbar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0;}
+.sumbar div{background:linear-gradient(135deg,var(--primary-light),#fff);border:1px solid var(--border);border-radius:14px;padding:12px 6px;text-align:center;}
+.sumbar b{display:block;font-size:21px;font-weight:800;color:var(--primary);}
+.sumbar span{font-size:11.5px;color:var(--muted);}
+
+.wiz-nav{position:sticky;bottom:0;z-index:20;display:flex;gap:10px;justify-content:space-between;margin:20px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(245,246,249,.93);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--border);}
+.wiz-nav .btn{width:auto;flex:1;}
+.wiz-nav .btn.ghost{flex:0 0 auto;padding-left:18px;padding-right:18px;}
+@media (min-width:700px){
+  .wiz-nav{margin:24px 0 0;bottom:16px;padding:12px;border:1px solid var(--border);border-radius:18px;box-shadow:0 14px 34px -16px rgba(7,29,71,.3);}
+  .wiz-nav .btn{flex:0 0 auto;min-width:230px;}
+}
 </style>
 </head>
 <body>
@@ -717,7 +800,7 @@ const SAMPLES = {
     ["Hitung Titik Impas (BEP)", {type:"hitung", soal:"Biaya tetap Rp3.000.000, harga jual Rp25.000 per unit, dan biaya variabel Rp15.000 per unit. Berapa unit titik impasnya?", jawab:"300", toleransi:0.1, satuan:"unit"}]
   ]
 };
-function addSample(k){ state.examDraft.questions.push({...SAMPLES[state.examDraft.jurusan][k][1]}); render(); toast("Contoh ditambahkan di bagian bawah daftar soal"); }
+function addSample(k){ state.examDraft.questions.push({...SAMPLES[state.examDraft.jurusan][k][1]}); render(); afterAdd(); toast("Contoh ditambahkan, silakan sesuaikan"); }
 
 /* Jawaban & soal simulasi: i = nomor soal, atau "p" untuk pratinjau guru */
 const simQ = i => i==="p" ? state.preview.q : state.currentExam.questions[i];
@@ -927,13 +1010,23 @@ function qshell(title,sub,size,main,back){
       <a href="https://www.smkciledugalmusaddadiyah.sch.id/" target="_blank" rel="noopener">smkciledugalmusaddadiyah.sch.id</a><br>© ${new Date().getFullYear()} SMK Ciledug Al Musaddadiyah</footer>
   </div>`;
 }
+const FAQ_HOME = [
+  ["Apa saja yang akan saya kerjakan?", "Ujian terdiri dari dua bagian. Bagian A berisi soal teori (pilihan ganda dan esai). Bagian B berisi simulasi praktik, misalnya mengetik perintah di terminal virtual, menyusun urutan, atau menghitung. Nilai pilihan ganda dan simulasi keluar otomatis."],
+  ["Dari mana saya mendapatkan kode ujian?", "Kode ujian terdiri dari 6 karakter dan dibagikan oleh guru mata pelajaran. Pilih \"Mulai Petualangan\", masukkan kode, lalu isi identitas Anda."],
+  ["Apa yang perlu disiapkan sebelum mulai?", "Gunakan perangkat dengan baterai cukup dan koneksi stabil, aktifkan mode Jangan Ganggu, lalu tutup aplikasi lain. Anda juga diminta berfoto untuk verifikasi dan menyetujui tata tertib sebelum soal muncul."]
+];
+function homeFAQ(){
+  return `<div class="lfaq"><h2>Pertanyaan Umum</h2><p class="lfaq-sub">Gambaran singkat sebelum Anda masuk.</p>
+    ${FAQ_HOME.map(([q,a])=>`<details name="lfaq-home"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>`;
+}
 function viewHome(){
   return qshell("Petualangan Ilmu Dimulai", "Siapkan dirimu, taklukkan misi teori dan simulasi praktik, lalu buktikan kemampuanmu.", 112, `
     <div class="eyebrow">Ujian Berbasis Komputer</div>
     <button class="gate siswa" onclick="nav('studentJoin')">${ART.roket}<span><b>Mulai Petualangan</b><small>Masuk sebagai Siswa dengan kode ujian dari guru</small></span>${GO}</button>
     <button class="gate guru" onclick="nav('teacherLogin')">${ART.kendali}<span><b>Pusat Kendali</b><small>Masuk sebagai Guru untuk mengelola ujian dan hasil</small></span>${GO}</button>
     ${!firebaseReady ? `<p class="q-warn">API_URL belum diisi. Lihat petunjuk di Code.gs.</p>` : ""}
-    <div class="feat"><div>${IC.teori}Misi Teori</div><div>${IC.praktik}Misi Praktik</div><div>${IC.nilai}Skor Otomatis</div></div>`);
+    <div class="feat"><div>${IC.teori}Misi Teori</div><div>${IC.praktik}Misi Praktik</div><div>${IC.nilai}Skor Otomatis</div></div>
+    ${homeFAQ()}`);
 }
 function typeCode(el){
   el.value = el.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
@@ -1057,15 +1150,60 @@ function startNewExam(){
 /* ============================================================
    7) VIEW: BUILD EXAM (buat / tambah soal)
    ============================================================ */
-function viewBuildExam(){
+/* --- Pembuatan ujian: 3 langkah (Info -> Bagian A Teori -> Bagian B Simulasi) --- */
+const validateInfo = () => {
+  const d = state.examDraft;
+  if(!d.title.trim()){ toast("Judul ujian wajib diisi"); return false; }
+  if(!d.kelas){ toast("Pilih kelas terlebih dahulu"); return false; }
+  if(!d.jurusan){ toast("Pilih jurusan terlebih dahulu"); return false; }
+  if(!(d.duration>0)){ toast("Durasi ujian harus lebih dari 0 menit"); return false; }
+  return true;
+};
+function wizGo(v){
+  if(state.view==="buildExam" && v!=="buildExam" && !validateInfo()) return;
+  nav(v); window.scrollTo(0,0);
+}
+function cancelBuild(){
+  if(state.examDraft.questions.length && !confirm("Batalkan pembuatan ujian? Soal yang sudah dibuat akan hilang.")) return;
+  nav("teacherDash");
+}
+function wizSteps(cur){
+  const d = state.examDraft, nT = d.questions.filter(q=>!isSim(q)).length, nS = d.questions.filter(isSim).length;
+  const st = [["buildExam","1","Info Ujian","Judul, kelas, durasi"],["buildTeori","2","Bagian A","Teori · "+nT+" soal"],["buildSim","3","Bagian B","Simulasi · "+nS+" soal"]];
+  const idx = st.findIndex(x=>x[0]===cur);
+  return `<ol class="wiz" aria-label="Langkah pembuatan ujian">${st.map(([v,n,t,sub],k)=>`<li class="${k===idx?"on":k<idx?"done":""}"><button type="button" ${k===idx?'aria-current="step"':""} onclick="wizGo('${v}')"><i>${k<idx?I.check:n}</i><span><b>${t}</b><small>${sub}</small></span></button></li>`).join("")}</ol>`;
+}
+const wizNav = (left,right) => `<div class="wiz-nav">${left}${right}</div>`;
+const removeQuestion = i => {
+  const q = state.examDraft.questions[i];
+  if(q && String(q.soal||"").trim() && !confirm("Hapus soal ini?")) return;
+  state.examDraft.questions.splice(i,1); render();
+};
+function afterAdd(){ setTimeout(()=>{ const l = document.querySelectorAll(".qbuild"); if(l.length) l[l.length-1].scrollIntoView({behavior:"smooth",block:"center"}); },60); }
+function addManualQuestion(type){
+  const d = state.examDraft;
+  if(SIM[type]){ d.questions.push(newSim(type)); render(); return afterAdd(); }
+  if(type === "esai"){
+    if(countEsai(d) >= MAX_ESAI) return toast(`Maksimal ${MAX_ESAI} soal esai per ujian`);
+    d.questions.push({soal:"", type:"esai", kunci:""});
+  } else {
+    d.questions.push({soal:"", type:"pg", options:{A:"",B:"",C:"",D:""}, correct:"A"});
+  }
+  render(); afterAdd();
+}
+
+function viewBuildExam(){ // Langkah 1: informasi ujian
   const d = state.examDraft;
   return `
-  ${topbar("Buat Ujian", "nav('teacherDash')", "guru")}
-  <div class="container fadein builder">
-    <div class="card b-meta">
-      <label>Judul Ujian</label>
-      <input id="ex_title" value="${esc(d.title)}" placeholder="Contoh: UAS Matematika Kelas X" oninput="state.examDraft.title=this.value">
-      <label>Periode Ujian</label>
+  ${topbar("Buat Ujian", "cancelBuild()", "guru")}
+  <div class="container fadein">
+    ${wizSteps("buildExam")}
+    <div class="card">
+      <h2 style="margin-bottom:2px">Informasi Ujian</h2>
+      <p class="muted" style="margin-bottom:16px">Isi data umum ujian. Soal dibuat pada dua langkah berikutnya.</p>
+      <label for="ex_title">Judul Ujian</label>
+      <input id="ex_title" value="${esc(d.title)}" placeholder="Contoh: UAS Administrasi Sistem Jaringan" oninput="state.examDraft.title=this.value">
+      <label for="ex_periode">Periode Ujian</label>
       <select id="ex_periode" onchange="state.examDraft.periode=this.value">
         <option value="UTS" ${d.periode==="UTS"?"selected":""}>Ujian Tengah Semester (UTS)</option>
         <option value="UAS" ${d.periode==="UAS"?"selected":""}>Ujian Akhir Semester (UAS)</option>
@@ -1075,99 +1213,148 @@ function viewBuildExam(){
           <option value="" disabled ${d.kelas?"":"selected"}>Pilih kelas</option>
           ${KELAS.map(k=>`<option value="${k}" ${d.kelas===k?"selected":""}>Kelas ${k}</option>`).join("")}
         </select></div>
-        <div><label for="ex_jurusan">Jurusan</label><select id="ex_jurusan" onchange="state.examDraft.jurusan=this.value;render()">
+        <div><label for="ex_jurusan">Jurusan</label><select id="ex_jurusan" onchange="state.examDraft.jurusan=this.value">
           <option value="" disabled ${d.jurusan?"":"selected"}>Pilih jurusan</option>
           ${JURUSAN.map(j=>`<option value="${j}" ${d.jurusan===j?"selected":""}>${j}</option>`).join("")}
         </select></div>
       </div>
       <div class="grid2">
-        <div><label>Program Studi</label><input id="ex_prodi" value="${esc(d.prodi)}" placeholder="opsional" oninput="state.examDraft.prodi=this.value"></div>
-        <div><label>Durasi (menit)</label><input id="ex_dur" type="number" value="${d.duration}" oninput="state.examDraft.duration=parseInt(this.value)||0"></div>
+        <div><label for="ex_prodi">Program Studi</label><input id="ex_prodi" value="${esc(d.prodi)}" placeholder="opsional" oninput="state.examDraft.prodi=this.value"></div>
+        <div><label for="ex_dur">Durasi (menit)</label><input id="ex_dur" type="number" inputmode="numeric" min="1" value="${d.duration}" oninput="state.examDraft.duration=parseInt(this.value)||0"></div>
       </div>
     </div>
-
-    <div class="card b-import">
-      <div class="row-between"><h3>Impor Soal dari Excel</h3></div>
-      <p style="margin-bottom:10px">Kolom: <b>Tipe, Soal, PilihanA, PilihanB, PilihanC, PilihanD, JawabanBenar, KunciJawaban</b>. Isi <b>Tipe</b> dengan "PG", "Esai", "CLI", "Urut", atau "Hitung". Soal PG wajib mengisi PilihanA-D & JawabanBenar (A/B/C/D). Soal Esai cukup mengisi kolom Soal (KunciJawaban opsional). Maksimal ${MAX_ESAI} soal esai per ujian.</p>
-      <p style="margin-bottom:10px"><b>Soal simulasi</b> (kolom tambahan <b>Prompt, Toleransi, Satuan</b>): <b>CLI</b> → KunciJawaban = perintah benar, satu per baris (Alt+Enter di Excel), Prompt opsional. <b>Urut</b> → KunciJawaban = item dalam urutan benar, satu per baris. <b>Hitung</b> → KunciJawaban = angka jawaban, Toleransi dalam persen. File hasil "Ekspor Soal Simulasi" bisa langsung diimpor kembali. Hapus baris contoh di template sebelum mengimpor.</p>
-      <button class="btn btn-outline" onclick="downloadTemplate()">⬇ Unduh Template Excel</button>
-      <div style="height:8px"></div>
-      <input type="file" id="fileImport" accept=".xlsx,.xls,.csv" onchange="importExcel(event)">
-      <p class="muted" style="margin:6px 0 0">Punya soal dalam PDF/Word? Salin isi soal ke dalam template Excel di atas terlebih dulu, lalu impor — cara ini paling akurat dibanding upload PDF/Word langsung.</p>
+    <div class="parts-intro">
+      <div><span class="pill">Bagian A</span><b>Teori</b><p>Soal pilihan ganda dan esai. Pilihan ganda dinilai otomatis, esai dinilai guru.</p></div>
+      <div><span class="pill gold">Bagian B</span><b>Simulasi Praktik</b><p>Siswa praktik langsung: mengetik perintah, menyusun urutan, atau menghitung. Dinilai otomatis.</p></div>
     </div>
-
-    <div class="card b-qs">
-      <div class="row-between"><h3>Soal (${d.questions.length})</h3></div>
-      <p class="muted" style="margin-top:-4px">Teori PG: ${d.questions.filter(q=>q.type==='pg').length} · Esai: ${countEsai(d)}/${MAX_ESAI} · Simulasi: ${d.questions.filter(isSim).length}</p>
-      <div class="grid2" style="margin-bottom:14px">
-        <button class="btn btn-outline btn-sm" onclick="addManualQuestion('pg')">+ Pilihan Ganda</button>
-        <button class="btn btn-outline btn-sm" ${countEsai(d)>=MAX_ESAI?"disabled title='Batas maksimal esai tercapai'":""} onclick="addManualQuestion('esai')">+ Soal Esai</button>
-      </div>
-      <p class="muted" style="margin:-4px 0 6px"><b>Bagian B · Simulasi Praktik</b></p>
-      <div class="grid2" style="margin-bottom:14px;grid-template-columns:1fr 1fr 1fr">
-        <button class="btn btn-outline btn-sm" onclick="addManualQuestion('cli')">+ CLI</button>
-        <button class="btn btn-outline btn-sm" onclick="addManualQuestion('urut')">+ Urutan</button>
-        <button class="btn btn-outline btn-sm" onclick="addManualQuestion('hitung')">+ Hitungan</button>
-      </div>
-      <button type="button" class="btn btn-outline btn-sm" style="width:100%;margin:-4px 0 14px" ${d.questions.some(isSim)?"":"disabled"} onclick="exportSimDraft()">⬇ Ekspor Soal Simulasi (Excel)</button>
-      ${d.jurusan ? `<div class="samples"><b>Contoh simulasi ${d.jurusan}</b><span>Ketuk untuk menambahkan, lalu sesuaikan soal dan kuncinya.</span>
-        <div>${SAMPLES[d.jurusan].map(([n],k)=>`<button type="button" onclick="addSample(${k})">+ ${n}</button>`).join("")}</div></div>`
-        : `<p class="muted">Pilih jurusan untuk menampilkan contoh simulasi siap pakai.</p>`}
-      ${d.questions.map((q,i)=>`
-        <div class="qbuild">
-          <div class="row-between">
-            <b>Soal ${i+1} <span class="pill ${q.type!=='pg'?'gold':''}" style="margin-left:6px;vertical-align:middle">${TYPE_LABEL[q.type]||'Pilihan Ganda'}</span></b>
-            <span class="link-x" onclick="removeQuestion(${i})">Hapus</span>
-          </div>
-          <textarea rows="2" placeholder="Tulis pertanyaan" oninput="state.examDraft.questions[${i}].soal=this.value">${esc(q.soal)}</textarea>
-          ${isSim(q) ? simBuilder(q,i) + `<button type="button" class="btn btn-outline btn-sm" style="width:100%;margin-top:10px" onclick="openPreview(${i})">Lihat tampilan siswa</button>` : q.type === "esai" ? `
-            <label style="margin-top:2px">Kunci Jawaban / Rubrik (opsional, acuan penilaian guru)</label>
-            <textarea rows="2" placeholder="Contoh jawaban ideal atau poin-poin penilaian..." oninput="state.examDraft.questions[${i}].kunci=this.value">${esc(q.kunci||"")}</textarea>
-            <p class="muted" style="margin:0 0 4px">Soal esai dinilai manual oleh guru setelah siswa mengumpulkan jawaban.</p>
-          ` : `
-          ${["A","B","C","D"].map(L=>`
-            <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
-              <input type="radio" name="correct${i}" ${q.correct===L?"checked":""} onchange="state.examDraft.questions[${i}].correct='${L}'" style="width:auto;margin:0">
-              <input style="margin:0" placeholder="Pilihan ${L}" value="${esc(q.options[L]||"")}" oninput="state.examDraft.questions[${i}].options['${L}']=this.value">
-            </div>
-          `).join("")}
-          `}
-        </div>
-      `).join("")}
-      ${d.questions.length===0 ? `<p class="muted">Belum ada soal. Tambah manual atau impor dari Excel.</p>` : ""}
-    </div>
-
-    <button class="btn btn-success b-save" onclick="saveExam()">${I.save} Simpan & Buat Kode Ujian</button>
+    ${wizNav(`<button type="button" class="btn btn-outline ghost" onclick="cancelBuild()">Batal</button>`,
+             `<button type="button" class="btn btn-primary" onclick="wizGo('buildTeori')">Lanjut ke Bagian A ${GO}</button>`)}
   </div>`;
 }
-function addManualQuestion(type){
-  const d = state.examDraft;
-  if(SIM[type]){ d.questions.push(newSim(type)); return render(); }
-  if(type === "esai"){
-    if(countEsai(d) >= MAX_ESAI) return toast(`Maksimal ${MAX_ESAI} soal esai per ujian`);
-    d.questions.push({soal:"", type:"esai", kunci:""});
-  } else {
-    d.questions.push({soal:"", type:"pg", options:{A:"",B:"",C:"",D:""}, correct:"A"});
-  }
-  render();
-}
-function removeQuestion(i){ state.examDraft.questions.splice(i,1); render(); }
 
-function downloadTemplate(){
-  const H = ["Tipe","Soal","PilihanA","PilihanB","PilihanC","PilihanD","JawabanBenar","KunciJawaban","Prompt","Toleransi","Satuan"];
-  const row = o => H.map(h=>o[h]??"");
-  const wsData = [H,
-    row({Tipe:"PG",Soal:"Ibukota Indonesia adalah?",PilihanA:"Jakarta",PilihanB:"Bandung",PilihanC:"Surabaya",PilihanD:"Medan",JawabanBenar:"A"}),
-    row({Tipe:"Esai",Soal:"Jelaskan proses terjadinya fotosintesis pada tumbuhan.",KunciJawaban:"Cahaya matahari diserap klorofil, CO2 dan air diubah menjadi glukosa dan oksigen."}),
-    row({Tipe:"CLI",Soal:"Pasang alamat IP 192.168.10.1/24 pada interface ether2.",KunciJawaban:"/ip address add address=192.168.10.1/24 interface=ether2",Prompt:"[admin@MikroTik] >"}),
-    row({Tipe:"Urut",Soal:"Susun tahapan model pemasaran AIDA secara berurutan.",KunciJawaban:"Attention\nInterest\nDesire\nAction"}),
-    row({Tipe:"Hitung",Soal:"Berapa jumlah host yang dapat dipakai pada prefix /27?",KunciJawaban:30,Toleransi:0.1,Satuan:"host"})
+function teoriCard(q,i,label){
+  const rm = `<button type="button" class="rm" onclick="removeQuestion(${i})">Hapus</button>`;
+  const head = `<div class="row-between"><span class="qh"><span class="qnum">${label}</span><span class="pill ${q.type==="esai"?"gold":""}">${TYPE_LABEL[q.type]||"Pilihan Ganda"}</span></span>${rm}</div>`;
+  const body = q.type==="esai" ? `
+      <label style="margin-top:2px">Kunci Jawaban / Rubrik (opsional, acuan penilaian guru)</label>
+      <textarea rows="2" placeholder="Contoh jawaban ideal atau poin-poin penilaian..." oninput="state.examDraft.questions[${i}].kunci=this.value">${esc(q.kunci||"")}</textarea>
+      <p class="muted" style="margin:0">Soal esai dinilai manual oleh guru setelah siswa mengumpulkan jawaban.</p>` : `
+      <label>Pilihan jawaban <span class="muted">(pilih bulatan pada jawaban yang benar)</span></label>
+      ${["A","B","C","D"].map(L=>`
+        <div class="opt-row">
+          <input type="radio" name="correct${i}" ${q.correct===L?"checked":""} onchange="state.examDraft.questions[${i}].correct='${L}'" aria-label="Jawaban benar ${L}">
+          <span class="opt-l">${L}</span>
+          <input placeholder="Pilihan ${L}" value="${esc(q.options[L]||"")}" oninput="state.examDraft.questions[${i}].options['${L}']=this.value">
+        </div>`).join("")}`;
+  return `<div class="qbuild ${q.type==="esai"?"esai":""}">${head}
+      <textarea rows="2" placeholder="Tulis pertanyaan" oninput="state.examDraft.questions[${i}].soal=this.value">${esc(q.soal)}</textarea>${body}</div>`;
+}
+
+function viewBuildTeori(){ // Langkah 2: Bagian A - Teori
+  const d = state.examDraft;
+  const idx = d.questions.map((q,i)=>i).filter(i=>!isSim(d.questions[i]));
+  const nPG = idx.filter(i=>d.questions[i].type==="pg").length, nEs = countEsai(d);
+  return `
+  ${topbar("Bagian A · Teori", "wizGo('buildExam')", "guru")}
+  <div class="container fadein">
+    ${wizSteps("buildTeori")}
+    <div class="part-head">
+      <div><span class="pill">Bagian A</span><h2>Soal Teori</h2>
+        <p>Pilihan ganda dinilai otomatis. Soal esai dibaca dan dinilai oleh guru.</p></div>
+      <div class="counts"><span>Pilihan ganda <b>${nPG}</b></span><span>Esai <b>${nEs}</b>/${MAX_ESAI}</span></div>
+    </div>
+    <div class="add-row">
+      <button type="button" class="add-btn" onclick="addManualQuestion('pg')"><i>+</i><span>Pilihan Ganda<small>Empat pilihan, satu jawaban benar</small></span></button>
+      <button type="button" class="add-btn" ${nEs>=MAX_ESAI?"disabled":""} onclick="addManualQuestion('esai')"><i>+</i><span>Soal Esai<small>Jawaban uraian, dinilai guru</small></span></button>
+    </div>
+    <details class="tool"><summary>Impor soal teori dari Excel</summary>
+      <div class="tool-body">
+        <p class="muted">Kolom: <b>Tipe, Soal, PilihanA, PilihanB, PilihanC, PilihanD, JawabanBenar, KunciJawaban</b>. Tipe diisi <b>PG</b> atau <b>Esai</b>. Maksimal ${MAX_ESAI} soal esai. Punya soal di Word/PDF? Salin ke template Excel terlebih dulu agar hasilnya akurat.</p>
+        <button type="button" class="btn btn-outline btn-sm" onclick="downloadTemplate()">⬇ Unduh Template Excel</button>
+        <div style="height:10px"></div>
+        <input type="file" accept=".xlsx,.xls,.csv" onchange="importExcel(event,'teori')">
+      </div>
+    </details>
+    ${idx.length ? idx.map((i,n)=>teoriCard(d.questions[i],i,"A"+(n+1))).join("") : `
+      <div class="empty-state"><div class="es-ic">${I.scroll}</div><b>Belum ada soal teori</b>
+        <p>Tambahkan soal pilihan ganda atau esai dengan tombol di atas. Bagian ini boleh dikosongkan bila ujian hanya berisi simulasi.</p></div>`}
+    ${wizNav(`<button type="button" class="btn btn-outline ghost" onclick="wizGo('buildExam')">← Info Ujian</button>`,
+             `<button type="button" class="btn btn-primary" onclick="wizGo('buildSim')">Lanjut ke Bagian B ${GO}</button>`)}
+  </div>`;
+}
+
+function viewBuildSim(){ // Langkah 3: Bagian B - Simulasi
+  const d = state.examDraft;
+  const idx = d.questions.map((q,i)=>i).filter(i=>isSim(d.questions[i]));
+  const nT = d.questions.length - idx.length;
+  const desc = {cli:"Siswa mengetik perintah pada terminal virtual. Cocok untuk konfigurasi jaringan.", urut:"Siswa menyusun item sesuai urutan yang benar. Cocok untuk tahapan atau alur kerja.", hitung:"Siswa mengisi angka pada meja hitung. Cocok untuk soal perhitungan."};
+  const typeBtn = t => `<button type="button" class="add-btn type" onclick="addManualQuestion('${t}')"><i>${sv(SIM_META[t][2])}</i><span>${SIM[t].replace("Simulasi ","")}<small>${desc[t]}</small></span></button>`;
+  const card = (q,i,label) => `<div class="qbuild sim">
+      <div class="row-between"><span class="qh"><span class="qnum">${label}</span><span class="pill gold">${TYPE_LABEL[q.type]}</span></span><button type="button" class="rm" onclick="removeQuestion(${i})">Hapus</button></div>
+      <textarea rows="2" placeholder="Tulis pertanyaan atau instruksi" oninput="state.examDraft.questions[${i}].soal=this.value">${esc(q.soal)}</textarea>
+      ${simBuilder(q,i)}
+      <button type="button" class="btn btn-outline btn-sm" style="width:100%;margin-top:12px" onclick="openPreview(${i})">Lihat tampilan siswa</button></div>`;
+  return `
+  ${topbar("Bagian B · Simulasi", "wizGo('buildTeori')", "guru")}
+  <div class="container fadein">
+    ${wizSteps("buildSim")}
+    <div class="part-head">
+      <div><span class="pill gold">Bagian B</span><h2>Simulasi Praktik</h2>
+        <p>Siswa mengerjakan praktik langsung pada layar. Penilaian berjalan otomatis. Bagian ini opsional.</p></div>
+      <div class="counts"><span>Soal simulasi <b>${idx.length}</b></span></div>
+    </div>
+    <div class="type-grid">${typeBtn("cli")}${typeBtn("urut")}${typeBtn("hitung")}</div>
+    ${d.jurusan ? `<div class="samples"><b>Contoh siap pakai · ${d.jurusan}</b><span>Ketuk untuk menambahkan, lalu sesuaikan soal dan kuncinya.</span>
+      <div>${SAMPLES[d.jurusan].map(([n],k)=>`<button type="button" onclick="addSample(${k})">+ ${n}</button>`).join("")}</div></div>` : ""}
+    <details class="tool"><summary>Ekspor &amp; impor Excel</summary>
+      <div class="tool-body">
+        <p class="muted">Ekspor menyimpan soal simulasi beserta kuncinya ke Excel (jangan dibagikan ke siswa). File yang sama bisa diimpor kembali. Kolom: <b>Tipe, Soal, Prompt, KunciJawaban, Toleransi, Satuan</b>.</p>
+        <div class="grid2">
+          <button type="button" class="btn btn-outline btn-sm" ${idx.length?"":"disabled"} onclick="exportSimDraft()">⬇ Ekspor Soal Simulasi</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="downloadTemplateSim()">⬇ Template Simulasi</button>
+        </div>
+        <div style="height:10px"></div>
+        <input type="file" accept=".xlsx,.xls,.csv" onchange="importExcel(event,'sim')">
+      </div>
+    </details>
+    ${idx.length ? idx.map((i,n)=>card(d.questions[i],i,"B"+(n+1))).join("") : `
+      <div class="empty-state"><div class="es-ic">${sv(SIM_META.cli[2])}</div><b>Belum ada soal simulasi</b>
+        <p>Pilih salah satu jenis simulasi di atas, atau mulai dari contoh siap pakai.</p></div>`}
+    <div class="sumbar">
+      <div><b>${d.questions.length}</b><span>Total soal</span></div>
+      <div><b>${nT}</b><span>Bagian A</span></div>
+      <div><b>${idx.length}</b><span>Bagian B</span></div>
+      <div><b>${d.duration||0}</b><span>Menit</span></div>
+    </div>
+    ${wizNav(`<button type="button" class="btn btn-outline ghost" onclick="wizGo('buildTeori')">← Bagian A</button>`,
+             `<button type="button" class="btn btn-success" onclick="saveExam()">${I.save} Simpan &amp; Buat Kode Ujian</button>`)}
+  </div>`;
+}
+
+function downloadTemplate(){ // template soal teori (PG & Esai)
+  const wsData = [
+    ["Tipe","Soal","PilihanA","PilihanB","PilihanC","PilihanD","JawabanBenar","KunciJawaban"],
+    ["PG","Ibukota Indonesia adalah?","Jakarta","Bandung","Surabaya","Medan","A",""],
+    ["Esai","Jelaskan proses terjadinya fotosintesis pada tumbuhan.","","","","","","Cahaya matahari diserap klorofil, CO2 dan air diubah menjadi glukosa dan oksigen."]
   ];
   const ws = XLSX.utils.aoa_to_sheet(wsData);
-  ws["!cols"] = [{wch:8},{wch:55},{wch:16},{wch:16},{wch:16},{wch:16},{wch:13},{wch:48},{wch:20},{wch:11},{wch:9}];
+  ws["!cols"] = [{wch:8},{wch:55},{wch:16},{wch:16},{wch:16},{wch:16},{wch:13},{wch:48}];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Soal");
-  XLSX.writeFile(wb, "template_soal_ujian.xlsx");
+  XLSX.writeFile(wb, "template_soal_teori.xlsx");
+}
+function downloadTemplateSim(){ // template soal simulasi
+  const wsData = [
+    ["Tipe","Soal","Prompt","KunciJawaban","Toleransi","Satuan"],
+    ["CLI","Pasang alamat IP 192.168.10.1/24 pada interface ether2.","[admin@MikroTik] >","/ip address add address=192.168.10.1/24 interface=ether2","",""],
+    ["Urut","Susun tahapan model pemasaran AIDA secara berurutan.","","Attention\nInterest\nDesire\nAction","",""],
+    ["Hitung","Berapa jumlah host yang dapat dipakai pada prefix /27?","",30,0.1,"host"]
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  ws["!cols"] = [{wch:8},{wch:55},{wch:22},{wch:52},{wch:11},{wch:9}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Simulasi");
+  XLSX.writeFile(wb, "template_soal_simulasi.xlsx");
 }
 
 /* ---------- Ekspor soal simulasi (CLI / Urutan / Hitungan) ---------- */
@@ -1230,52 +1417,47 @@ async function exportSimExam(examId){
   if(!r || !r.ok) return toast((r && r.error) || "Gagal mengekspor", 3800);
   downloadSimWorkbook({...r.exam}, r.questions);
 }
-function importExcel(evt){
-  const file = evt.target.files[0];
+function importExcel(evt, scope){ // scope: "teori" (PG/Esai) atau "sim" (CLI/Urut/Hitung)
+  const input = evt.target, file = input.files[0];
   if(!file) return;
+  if(typeof XLSX === "undefined"){ input.value = ""; return toast("Library Excel belum termuat, periksa koneksi internet"); }
   const reader = new FileReader();
   reader.onload = (e)=>{
     try{
       const wb = XLSX.read(e.target.result, {type:"array"});
       const ws = wb.Sheets[wb.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json(ws, {defval:""});
-      let added = 0, skippedEsai = 0;
+      const nl = x => String(x ?? "").replace(/\r\n?/g,"\n").trim();
+      const out = state.examDraft.questions;
+      let added = 0, skippedEsai = 0, skippedOther = 0;
       rows.forEach(r=>{
         const soal = r.Soal || r.soal || "";
         if(!soal) return;
         const tipeRaw = String(r.Tipe ?? r.tipe ?? "PG").trim().toLowerCase();
-        const isEsai = tipeRaw.startsWith("esai") || tipeRaw.startsWith("essay");
         const tp = tipeRaw.replace(/[^a-z]/g,"");
-        const nl = x => String(x ?? "").replace(/\r\n?/g,"\n").trim();
-        if(tp.startsWith("cli")){
-          state.examDraft.questions.push({type:"cli", soal:String(soal), prompt:nl(r.Prompt)||"[admin@MikroTik] >", kunci:nl(r.KunciJawaban)});
-        } else if(tp.startsWith("urut")){
-          state.examDraft.questions.push({type:"urut", soal:String(soal), items:nl(r.KunciJawaban)});
-        } else if(tp.startsWith("hitung")){
-          state.examDraft.questions.push({type:"hitung", soal:String(soal), jawab:String(r.KunciJawaban ?? "").trim(), toleransi:parseFloat(r.Toleransi)||1, satuan:String(r.Satuan ?? "")});
-        } else if(isEsai){
+        const isCli = tp.startsWith("cli"), isUrut = tp.startsWith("urut"), isHitung = tp.startsWith("hitung");
+        const isSimRow = isCli || isUrut || isHitung;
+        if((scope==="sim") !== isSimRow){ skippedOther++; return; }
+        if(isCli) out.push({type:"cli", soal:String(soal), prompt:nl(r.Prompt)||"[admin@MikroTik] >", kunci:nl(r.KunciJawaban)});
+        else if(isUrut) out.push({type:"urut", soal:String(soal), items:nl(r.KunciJawaban)});
+        else if(isHitung) out.push({type:"hitung", soal:String(soal), jawab:String(r.KunciJawaban ?? "").trim(), toleransi:parseFloat(r.Toleransi)||1, satuan:String(r.Satuan ?? "")});
+        else if(tp.startsWith("esai") || tp.startsWith("essay")){
           if(countEsai(state.examDraft) >= MAX_ESAI){ skippedEsai++; return; }
-          state.examDraft.questions.push({
-            soal: String(soal), type:"esai",
-            kunci: String(r.KunciJawaban ?? r.kunciJawaban ?? "")
-          });
+          out.push({soal:String(soal), type:"esai", kunci:String(r.KunciJawaban ?? r.kunciJawaban ?? "")});
         } else {
-          state.examDraft.questions.push({
-            soal: String(soal), type:"pg",
-            options:{
-              A: String(r.PilihanA ?? r.pilihanA ?? ""),
-              B: String(r.PilihanB ?? r.pilihanB ?? ""),
-              C: String(r.PilihanC ?? r.pilihanC ?? ""),
-              D: String(r.PilihanD ?? r.pilihanD ?? "")
-            },
-            correct: String(r.JawabanBenar ?? r.jawabanBenar ?? "A").trim().toUpperCase().charAt(0) || "A"
-          });
+          out.push({soal:String(soal), type:"pg",
+            options:{A:String(r.PilihanA ?? r.pilihanA ?? ""), B:String(r.PilihanB ?? r.pilihanB ?? ""), C:String(r.PilihanC ?? r.pilihanC ?? ""), D:String(r.PilihanD ?? r.pilihanD ?? "")},
+            correct:String(r.JawabanBenar ?? r.jawabanBenar ?? "A").trim().toUpperCase().charAt(0) || "A"});
         }
         added++;
       });
-      toast(skippedEsai>0 ? `${added} soal diimpor, ${skippedEsai} soal esai dilewati (maks ${MAX_ESAI} esai)` : `${added} soal berhasil diimpor`);
+      const notes = [];
+      if(skippedEsai) notes.push(`${skippedEsai} esai dilewati (maks ${MAX_ESAI})`);
+      if(skippedOther) notes.push(`${skippedOther} baris dilewati karena bukan soal ${scope==="sim"?"simulasi":"teori"}`);
+      toast(`${added} soal diimpor` + (notes.length ? " · " + notes.join(", ") : ""), notes.length ? 4200 : 2400);
+      input.value = "";
       render();
-    }catch(err){ console.error(err); toast("Gagal membaca file. Pastikan format sesuai template."); }
+    }catch(err){ console.error(err); input.value = ""; toast("Gagal membaca file. Pastikan format sesuai template."); }
   };
   reader.readAsArrayBuffer(file);
 }
@@ -1937,9 +2119,9 @@ function viewExam(){
 }
 function goToQuestion(idx){ state.qIndex = idx; state.qAnim = true; render(); startTimer(); }
 const FAQ_GURU = [
-  {q:"Bagaimana cara mengekspor soal simulasi?", a:"Ada dua cara. (1) Di Dashboard Guru atau Rekap Hasil, klik \"Ekspor Soal Simulasi\" pada ujian yang punya soal CLI/Urutan/Hitungan. (2) Di halaman Buat Ujian, klik \"Ekspor Soal Simulasi (Excel)\" untuk soal yang sedang dibuat. File Excel berisi kunci jawaban, jadi jangan dibagikan ke siswa, dan bisa diimpor kembali lewat Impor Soal dari Excel."},
+  {q:"Bagaimana cara mengekspor soal simulasi?", a:"Ada dua cara. (1) Di Dashboard Guru atau Rekap Hasil, klik \"Ekspor Soal Simulasi\" pada ujian yang punya soal CLI/Urutan/Hitungan. (2) Di langkah Bagian B pada halaman Buat Ujian, buka \"Ekspor & impor Excel\" lalu klik \"Ekspor Soal Simulasi\" untuk soal yang sedang dibuat. File Excel berisi kunci jawaban, jadi jangan dibagikan ke siswa, dan bisa diimpor kembali lewat Impor Soal dari Excel."},
   {q:"Bagaimana cara membuka kunci ujian siswa?", a:"Buka Rekap Hasil, cari siswa berstatus Dikunci, periksa catatan pelanggarannya, lalu klik \"Buka kunci\". Siswa masuk lagi dengan kode dan nama yang sama. Sisa waktu saat dikunci dikembalikan (minimal 5 menit). Ujian harus dalam keadaan aktif."},
-  {q:"Bagaimana cara membuat ujian baru?", a:"Di Dashboard Guru, klik \"+ Buat Ujian Baru\", isi judul, periode (UTS/UAS), kelas, jurusan, dan durasi, lalu tambahkan soal manual atau impor dari Excel."},
+  {q:"Bagaimana cara membuat ujian baru?", a:"Di Dashboard Guru, klik \"+ Buat Ujian Baru\", ikuti tiga langkah: (1) Info Ujian: judul, periode, kelas, jurusan, durasi; (2) Bagian A Teori: soal pilihan ganda dan esai; (3) Bagian B Simulasi: soal CLI, urutan, atau hitungan. Soal bisa dibuat manual atau diimpor dari Excel pada setiap bagian."},
   {q:"Bagaimana cara mengimpor soal dari Excel?", a:"Unduh template Excel di halaman Buat Ujian, isi sesuai kolom yang tersedia (Soal, PilihanA-D, JawabanBenar), lalu unggah kembali file tersebut."},
   {q:"Kenapa saya tidak bisa mengedit atau menghapus ujian dari aplikasi?", a:"Ini sengaja dikunci demi keamanan data — supaya soal dan nilai siswa tidak bisa diubah sembarangan. Untuk hapus, hapus barisnya langsung di Google Sheet."},
   {q:"Bagaimana cara melihat rekap nilai siswa?", a:"Klik salah satu ujian di Dashboard Guru untuk membuka halaman Rekap Hasil, lengkap dengan filter kelas/jurusan dan tombol export ke Excel."},
@@ -2200,7 +2382,7 @@ function render(){
   const app = document.getElementById("app");
   const views = {
     home: viewHome, teacherLogin: viewTeacherLogin, teacherDash: viewTeacherDash,
-    buildExam: viewBuildExam, examCreated: viewExamCreated, recap: viewRecap,
+    buildExam: viewBuildExam, buildTeori: viewBuildTeori, buildSim: viewBuildSim, examCreated: viewExamCreated, recap: viewRecap,
     studentJoin: viewStudentJoin, studentInfo: viewStudentInfo, studentPhoto: viewStudentPhoto, exam: viewExam,
     studentTatib: viewStudentTatib, studentResult: viewStudentResult, locked: viewLocked
   };
