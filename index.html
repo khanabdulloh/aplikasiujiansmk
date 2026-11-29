@@ -644,14 +644,7 @@ img,video,canvas{max-width:100%;}
 /* ============================================================
    KREDIT PENGEMBANG, SOAL BENAR/SALAH
    ============================================================ */
-.dev-credit{display:inline-flex;align-items:center;gap:13px;text-align:left;margin:0 auto 20px;padding:11px 18px 11px 12px;border-radius:16px;
-  background:linear-gradient(135deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border:1px solid rgba(255,201,74,.38);
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 12px 30px -16px rgba(79,227,255,.5);max-width:100%;}
-.dev-av{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;font:700 20px 'Chakra Petch',sans-serif;font-style:normal;color:#2b1c00;
-  background:linear-gradient(140deg,#ffe08a,#d4a017);box-shadow:0 0 0 3px rgba(255,201,74,.2),0 6px 16px -4px rgba(212,160,23,.6);}
-.dev-credit small{display:block;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#8fe9ff;}
-.dev-credit b{display:block;font:700 17px 'Chakra Petch',sans-serif;color:#fff;margin:1px 0 3px;}
-.dev-credit em{display:block;font-style:normal;font-size:12px;line-height:1.5;color:#b9c8e6;}
+.dev-note{display:block;max-width:420px;margin:12px auto 0;padding-top:10px;border-top:1px solid rgba(159,178,217,.16);font-size:10.5px;line-height:1.6;letter-spacing:.02em;color:#6f82ad;}
 .q-foot{display:flex;flex-direction:column;align-items:center;}
 
 .pill.green{background:#e3f6ec;color:#0b6b49;}
@@ -1046,11 +1039,9 @@ function qshell(title,sub,size,main,back){
       <section class="q-side">${main}</section>
     </div>
     <footer class="q-foot">
-      <div class="dev-credit"><i class="dev-av" aria-hidden="true">A</i>
-        <div><small>Dikembangkan oleh</small><b>Aliyudin</b>
-        <em>Guru Mata Pelajaran Produktif TKJ<br>SMKS Ciledug Al Musaddadiyah, Garut</em></div></div>
       Jl. Mayor Syamsu No.2, Jayaraga, Tarogong Kidul, Garut<br>
-      <a href="https://www.smkciledugalmusaddadiyah.sch.id/" target="_blank" rel="noopener">smkciledugalmusaddadiyah.sch.id</a><br>© ${new Date().getFullYear()} SMK Ciledug Al Musaddadiyah</footer>
+      <a href="https://www.smkciledugalmusaddadiyah.sch.id/" target="_blank" rel="noopener">smkciledugalmusaddadiyah.sch.id</a><br>© ${new Date().getFullYear()} SMK Ciledug Al Musaddadiyah
+      <span class="dev-note">Dikembangkan oleh Aliyudin · Guru Mata Pelajaran Produktif TKJ, SMKS Ciledug Al Musaddadiyah Garut</span></footer>
   </div>`;
 }
 const FAQ_HOME = [
