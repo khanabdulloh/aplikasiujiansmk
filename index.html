@@ -155,7 +155,7 @@ body.time-critical .time-banner{display:block;animation:bannerFade 1.6s ease-in-
 
 <script>
 /* 1) KONEKSI KE GOOGLE SHEETS (Apps Script) - isi URL Web App hasil Deploy (lihat Code.gs) */
-const API_URL = "GANTI_DENGAN_URL_WEB_APP";
+const API_URL = "https://script.google.com/macros/s/AKfycbzGATHLJi00wY0MqLXLW6bAIsa2zjUHHq_Ep47MaIn-I4onHUX6qYSldr_Z8nkmPwqvNA/exec";
 const firebaseReady = API_URL.startsWith("https://");
 async function api(action, data={}, tries=4){
   for(let i=0;i<tries;i++){
