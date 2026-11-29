@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ujian Online — SMK CALM</title>
 <meta name="theme-color" content="#071d47">
 <link rel="icon" href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiD-8YPFS6i86EyZZNDUhwuam5ro_mtc9So2muvB7EDWz1Zp6rarLubvVS3vfVVoto_S6SaHlIPPnmNaddUugGUztWkJYhDwwT8CU1BcUuq9TNyxnHKa6B44iDBx6LjR1-z3r7_C34jviaWeOYgk4bNJHsziPV4KR5mQjY69HVhyphenhyphenR3STD4xp-b46x_HeR4/s160/An8Em6pLCtVUNFZTK-rgdQG9pKiDxE1AR7m_1QO_5slD3C5qFXYq7S9suI1ztpViB_aUnbOGE2-Y71AU9SF3GjQzZ09xbw5aat-JT_7ptJ4VcfdGeJ73DWbHD9IDtVHa_16MjCj09HJ4eGBvZMo-removebg-preview.png">
@@ -450,6 +450,112 @@ body:has(.lockscreen) #app{max-width:none;box-shadow:none;}
 .lockbadge{background:#fdeaea;color:#b42318;}
 .unlock{display:block;margin-top:6px;padding:5px 9px;white-space:nowrap;border:1px solid #b9c5de;border-radius:8px;background:#fff;color:var(--primary);font:700 11px 'Plus Jakarta Sans',sans-serif;cursor:pointer;}
 .toast{z-index:700;}
+
+/* ============================================================
+   RESPONSIF HP & KOMPUTER
+   ============================================================ */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+body{min-height:100vh;min-height:100dvh;overflow-x:hidden;}
+#app{width:100%;min-height:100vh;min-height:100dvh;}
+.container{padding:20px max(16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));}
+.topbar{padding-top:calc(13px + env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));}
+.toast{bottom:calc(20px + env(safe-area-inset-bottom));}
+img,video,canvas{max-width:100%;}
+.row-between>*{min-width:0;}
+.card h3,.card b,.muted,.flow span{overflow-wrap:anywhere;}
+.modal-card,.preview-card,.faq-card{max-height:90vh;max-height:90dvh;overflow-y:auto;}
+.quest{min-height:100vh;min-height:100dvh;}
+
+/* kartu ujian (dashboard) */
+.dash-top .btn{width:100%;}
+.exam-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));}
+.exam-grid .card{margin:0;display:flex;flex-direction:column;}
+.acts{display:grid;gap:8px;margin-top:auto;padding-top:12px;}
+.acts .btn{width:100%;}
+
+/* rekap: ringkasan angka */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0 4px;}
+.stat{background:linear-gradient(135deg,var(--primary-light),#fff);border:1px solid var(--border);border-radius:14px;padding:12px 8px;text-align:center;}
+.stat b{display:block;font-size:22px;font-weight:800;color:var(--primary);}
+.stat span{font-size:12px;color:var(--muted);}
+.rcap-actions{display:grid;gap:10px;grid-template-columns:1fr;margin-bottom:14px;}
+.rcap-actions .btn{width:100%;}
+
+/* layar sentuh: target ketuk minimal ~44px */
+@media (pointer:coarse){
+  .btn{min-height:46px;} .btn-sm{min-height:42px;}
+  .topbar .back,.flag-btn{width:42px;height:42px;}
+  .q-dot{width:40px;height:40px;font-size:13px;}
+  .keys button,.pad button,.tray button,.flow button{min-height:44px;}
+  .samples button,.unlock{min-height:38px;}
+}
+
+/* HP */
+@media (max-width:700px){
+  input,select,textarea{font-size:16px;}           /* cegah zoom otomatis iOS */
+  .filters select{font-size:15px;padding:10px 12px;}
+  .modal-overlay{padding:12px;} .modal-card{padding:24px 18px;}
+  .gcard{padding:24px 18px 18px;}
+  .q-card h3{font-size:16px!important;}
+  .result-score{font-size:52px;}
+  /* tabel rekap -> kartu per siswa */
+  .rtable,.rtable tbody{display:block;width:100%;}
+  .rtable tr.rh{display:none;}
+  .rtable tr{display:block;border:1px solid var(--border);border-radius:14px;padding:6px 12px;margin-bottom:10px;background:#fff;}
+  .rtable td{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px dashed var(--border);text-align:right;}
+  .rtable td:last-child{border-bottom:0;}
+  .rtable td::before{content:attr(data-l);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--primary);text-align:left;flex:none;}
+  .rtable td:first-child::before{content:"";}
+  .rtable td:first-child{justify-content:flex-start;}
+  .rtable td.nm{font-size:15px;font-weight:700;}
+  .rtable tr:hover td{background:none;}
+  #recapCard{padding:12px;overflow:visible!important;background:transparent;border:0;box-shadow:none;}
+}
+@media (max-width:380px){
+  .container{padding-top:16px;}
+  .grid2{gap:8px;} .btn{font-size:14px;padding:13px 12px;}
+  .q-title{font-size:30px!important;} .stat b{font-size:19px;}
+  .topbar .tb-text small{display:none;}
+}
+@media (max-height:480px) and (orientation:landscape){
+  .quest{padding-top:20px;} .guard,.lockscreen{align-items:flex-start;}
+}
+
+/* tablet */
+@media (min-width:700px){
+  #app{max-width:720px;box-shadow:0 0 60px -20px rgba(7,29,71,.18);}
+  .container{padding-top:28px;padding-bottom:56px;padding-left:28px;padding-right:28px;}
+  .q-wrap{max-width:520px;}
+  .stats{grid-template-columns:repeat(4,1fr);}
+  .rcap-actions{grid-template-columns:1fr 1fr;}
+  .dash-top .btn{width:auto;padding-left:28px;padding-right:28px;}
+  .acts{grid-template-columns:1fr 1fr;} .acts .btn:only-child{grid-column:1/-1;}
+}
+
+/* komputer */
+@media (min-width:1000px){
+  body[data-view=teacherDash] #app,body[data-view=buildExam] #app,body[data-view=exam] #app{max-width:1120px;}
+  body[data-view=recap] #app{max-width:1280px;}
+  body[data-view=exam] #app,body[data-view=teacherDash] #app,body[data-view=buildExam] #app,body[data-view=recap] #app{min-height:100vh;}
+  .container{padding-left:36px;padding-right:36px;}
+
+  /* pembuat soal: 2 kolom */
+  .builder{display:grid;grid-template-columns:360px minmax(0,1fr);column-gap:24px;align-items:start;}
+  .builder>*{grid-column:1;}
+  .builder>.b-qs{grid-column:2;grid-row:1/span 6;}
+  .builder>.b-save{position:sticky;bottom:16px;box-shadow:0 12px 28px -10px rgba(11,122,86,.55);}
+
+  /* layar ujian: soal di kiri, navigasi soal di kanan */
+  body[data-view=exam] .exam-wrap .container{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:24px;align-items:start;}
+  body[data-view=exam] .exam-wrap .container>*{grid-column:1;}
+  body[data-view=exam] .exam-wrap .container>.q-nav{grid-column:2;grid-row:1/span 10;position:sticky;top:96px;margin:0;padding:16px;background:#fff;border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);align-content:flex-start;}
+  body[data-view=exam] .q-nav::before{content:"Navigasi Soal";flex:0 0 100%;font-size:13px;font-weight:800;color:var(--primary);margin-bottom:4px;}
+  body[data-view=exam] .q-dot{width:40px;height:40px;}
+  body[data-view=exam] .q-card h3{font-size:19px!important;}
+  body[data-view=exam] .option{padding:16px 18px;}
+  body[data-view=exam] .term-body pre,body[data-view=exam] .term-body .term-in{height:260px;}
+}
+@media (min-width:1400px){ body[data-view=recap] #app{max-width:1360px;} }
 </style>
 </head>
 <body>
@@ -892,7 +998,7 @@ function viewTeacherDash(){
   return `
   ${topbar("Dashboard Guru", "nav('home')", "guru")}
   <div class="container fadein">
-    <button class="btn btn-primary" onclick="startNewExam()">+ Buat Ujian Baru</button>
+    <div class="dash-top"><button class="btn btn-primary" onclick="startNewExam()">+ Buat Ujian Baru</button></div>
     <div style="height:16px"></div>
     <div class="row-between">
       <h3 style="margin:0">Ujian Saya</h3>
@@ -903,8 +1009,9 @@ function viewTeacherDash(){
     </div>
     <div style="height:6px"></div>
     ${list.length===0 ? `<div class="empty"><div class="icon">${I.inbox}</div>Belum ada ujian ${hideInactive ? "aktif" : "dibuat"}</div>` :
-      list.map(ex=>{
+      '<div class="exam-grid">' + list.map(ex=>{
         const isActive = ex.active !== false;
+        const hasSim = (ex.questions||[]).some(isSim);
         return `
         <div class="card" style="${isActive?"":"opacity:.65"}">
           <div class="tap" style="cursor:pointer" onclick="openRecap('${ex.id}')">
@@ -918,10 +1025,12 @@ function viewTeacherDash(){
               <span class="pill">${esc(ex.code)}</span>
             </div>
           </div>
-          <div style="height:10px"></div>
-          <button class="btn btn-sm ${isActive?'btn-danger':'btn-success'}" style="width:100%" onclick="event.stopPropagation();toggleExamActive('${ex.id}',${isActive})">${isActive?'Nonaktifkan Ujian':'✓ Aktifkan Kembali'}</button>
+          <div class="acts">
+            ${hasSim ? `<button class="btn btn-outline btn-sm" onclick="event.stopPropagation();exportSimExam('${ex.id}')">⬇ Ekspor Soal Simulasi</button>` : ""}
+            <button class="btn btn-sm ${isActive?'btn-danger':'btn-success'}" onclick="event.stopPropagation();toggleExamActive('${ex.id}',${isActive})">${isActive?'Nonaktifkan Ujian':'✓ Aktifkan Kembali'}</button>
+          </div>
         </div>
-      `}).join("")
+      `}).join("") + "</div>"
     }
   </div>`;
 }
@@ -953,8 +1062,8 @@ function viewBuildExam(){
   const d = state.examDraft;
   return `
   ${topbar("Buat Ujian", "nav('teacherDash')", "guru")}
-  <div class="container fadein">
-    <div class="card">
+  <div class="container fadein builder">
+    <div class="card b-meta">
       <label>Judul Ujian</label>
       <input id="ex_title" value="${esc(d.title)}" placeholder="Contoh: UAS Matematika Kelas X" oninput="state.examDraft.title=this.value">
       <label>Periode Ujian</label>
@@ -975,16 +1084,17 @@ function viewBuildExam(){
       </div>
     </div>
 
-    <div class="card">
+    <div class="card b-import">
       <div class="row-between"><h3>Impor Soal dari Excel</h3></div>
-      <p style="margin-bottom:10px">Kolom: <b>Tipe, Soal, PilihanA, PilihanB, PilihanC, PilihanD, JawabanBenar, KunciJawaban</b>. Isi <b>Tipe</b> dengan "PG" atau "Esai". Soal PG wajib mengisi PilihanA-D & JawabanBenar (A/B/C/D). Soal Esai cukup mengisi kolom Soal (KunciJawaban opsional). Maksimal ${MAX_ESAI} soal esai per ujian.</p>
+      <p style="margin-bottom:10px">Kolom: <b>Tipe, Soal, PilihanA, PilihanB, PilihanC, PilihanD, JawabanBenar, KunciJawaban</b>. Isi <b>Tipe</b> dengan "PG", "Esai", "CLI", "Urut", atau "Hitung". Soal PG wajib mengisi PilihanA-D & JawabanBenar (A/B/C/D). Soal Esai cukup mengisi kolom Soal (KunciJawaban opsional). Maksimal ${MAX_ESAI} soal esai per ujian.</p>
+      <p style="margin-bottom:10px"><b>Soal simulasi</b> (kolom tambahan <b>Prompt, Toleransi, Satuan</b>): <b>CLI</b> → KunciJawaban = perintah benar, satu per baris (Alt+Enter di Excel), Prompt opsional. <b>Urut</b> → KunciJawaban = item dalam urutan benar, satu per baris. <b>Hitung</b> → KunciJawaban = angka jawaban, Toleransi dalam persen. File hasil "Ekspor Soal Simulasi" bisa langsung diimpor kembali. Hapus baris contoh di template sebelum mengimpor.</p>
       <button class="btn btn-outline" onclick="downloadTemplate()">⬇ Unduh Template Excel</button>
       <div style="height:8px"></div>
       <input type="file" id="fileImport" accept=".xlsx,.xls,.csv" onchange="importExcel(event)">
       <p class="muted" style="margin:6px 0 0">Punya soal dalam PDF/Word? Salin isi soal ke dalam template Excel di atas terlebih dulu, lalu impor — cara ini paling akurat dibanding upload PDF/Word langsung.</p>
     </div>
 
-    <div class="card">
+    <div class="card b-qs">
       <div class="row-between"><h3>Soal (${d.questions.length})</h3></div>
       <p class="muted" style="margin-top:-4px">Teori PG: ${d.questions.filter(q=>q.type==='pg').length} · Esai: ${countEsai(d)}/${MAX_ESAI} · Simulasi: ${d.questions.filter(isSim).length}</p>
       <div class="grid2" style="margin-bottom:14px">
@@ -997,6 +1107,7 @@ function viewBuildExam(){
         <button class="btn btn-outline btn-sm" onclick="addManualQuestion('urut')">+ Urutan</button>
         <button class="btn btn-outline btn-sm" onclick="addManualQuestion('hitung')">+ Hitungan</button>
       </div>
+      <button type="button" class="btn btn-outline btn-sm" style="width:100%;margin:-4px 0 14px" ${d.questions.some(isSim)?"":"disabled"} onclick="exportSimDraft()">⬇ Ekspor Soal Simulasi (Excel)</button>
       ${d.jurusan ? `<div class="samples"><b>Contoh simulasi ${d.jurusan}</b><span>Ketuk untuk menambahkan, lalu sesuaikan soal dan kuncinya.</span>
         <div>${SAMPLES[d.jurusan].map(([n],k)=>`<button type="button" onclick="addSample(${k})">+ ${n}</button>`).join("")}</div></div>`
         : `<p class="muted">Pilih jurusan untuk menampilkan contoh simulasi siap pakai.</p>`}
@@ -1024,7 +1135,7 @@ function viewBuildExam(){
       ${d.questions.length===0 ? `<p class="muted">Belum ada soal. Tambah manual atau impor dari Excel.</p>` : ""}
     </div>
 
-    <button class="btn btn-success" onclick="saveExam()">${I.save} Simpan & Buat Kode Ujian</button>
+    <button class="btn btn-success b-save" onclick="saveExam()">${I.save} Simpan & Buat Kode Ujian</button>
   </div>`;
 }
 function addManualQuestion(type){
@@ -1041,15 +1152,81 @@ function addManualQuestion(type){
 function removeQuestion(i){ state.examDraft.questions.splice(i,1); render(); }
 
 function downloadTemplate(){
-  const wsData = [
-    ["Tipe","Soal","PilihanA","PilihanB","PilihanC","PilihanD","JawabanBenar","KunciJawaban"],
-    ["PG","Ibukota Indonesia adalah?","Jakarta","Bandung","Surabaya","Medan","A",""],
-    ["Esai","Jelaskan proses terjadinya fotosintesis pada tumbuhan.","","","","","","Cahaya matahari diserap klorofil, CO2 dan air diubah menjadi glukosa dan oksigen."]
+  const H = ["Tipe","Soal","PilihanA","PilihanB","PilihanC","PilihanD","JawabanBenar","KunciJawaban","Prompt","Toleransi","Satuan"];
+  const row = o => H.map(h=>o[h]??"");
+  const wsData = [H,
+    row({Tipe:"PG",Soal:"Ibukota Indonesia adalah?",PilihanA:"Jakarta",PilihanB:"Bandung",PilihanC:"Surabaya",PilihanD:"Medan",JawabanBenar:"A"}),
+    row({Tipe:"Esai",Soal:"Jelaskan proses terjadinya fotosintesis pada tumbuhan.",KunciJawaban:"Cahaya matahari diserap klorofil, CO2 dan air diubah menjadi glukosa dan oksigen."}),
+    row({Tipe:"CLI",Soal:"Pasang alamat IP 192.168.10.1/24 pada interface ether2.",KunciJawaban:"/ip address add address=192.168.10.1/24 interface=ether2",Prompt:"[admin@MikroTik] >"}),
+    row({Tipe:"Urut",Soal:"Susun tahapan model pemasaran AIDA secara berurutan.",KunciJawaban:"Attention\nInterest\nDesire\nAction"}),
+    row({Tipe:"Hitung",Soal:"Berapa jumlah host yang dapat dipakai pada prefix /27?",KunciJawaban:30,Toleransi:0.1,Satuan:"host"})
   ];
   const ws = XLSX.utils.aoa_to_sheet(wsData);
+  ws["!cols"] = [{wch:8},{wch:55},{wch:16},{wch:16},{wch:16},{wch:16},{wch:13},{wch:48},{wch:20},{wch:11},{wch:9}];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Soal");
   XLSX.writeFile(wb, "template_soal_ujian.xlsx");
+}
+
+/* ---------- Ekspor soal simulasi (CLI / Urutan / Hitungan) ---------- */
+const SIM_TIPE = {cli:"CLI", urut:"Urut", hitung:"Hitung"};
+const nlText = x => String(x ?? "").replace(/\r\n?/g,"\n");
+function simSheetRows(qs){
+  const rows = [];
+  qs.forEach((q,i)=>{
+    if(!isSim(q)) return;
+    const r = {No:i+1, Bagian:"B", Tipe:SIM_TIPE[q.type], Soal:nlText(q.soal), Prompt:"", KunciJawaban:"", Toleransi:"", Satuan:""};
+    if(q.type==="cli"){ r.Prompt = q.prompt||""; r.KunciJawaban = nlText(q.kunci); }
+    else if(q.type==="urut"){ r.KunciJawaban = nlText(q.items); }
+    else { const n = readNum(q.jawab); r.KunciJawaban = isFinite(n) ? n : String(q.jawab ?? ""); r.Toleransi = parseFloat(q.toleransi) || 1; r.Satuan = q.satuan||""; }
+    rows.push(r);
+  });
+  return rows;
+}
+function downloadSimWorkbook(meta, qs){
+  const rows = simSheetRows(qs);
+  if(!rows.length) return toast("Belum ada soal simulasi untuk diekspor");
+  if(typeof XLSX === "undefined") return toast("Library Excel belum termuat, periksa koneksi internet lalu coba lagi");
+  const ws = XLSX.utils.json_to_sheet(rows, {header:["No","Bagian","Tipe","Soal","Prompt","KunciJawaban","Toleransi","Satuan"]});
+  ws["!cols"] = [{wch:5},{wch:8},{wch:9},{wch:60},{wch:22},{wch:50},{wch:11},{wch:10}];
+  const cnt = t => rows.filter(r=>r.Tipe===SIM_TIPE[t]).length;
+  const info = [
+    ["Judul", meta.title||""], ["Periode", meta.periode||""], ["Kelas", meta.kelas||""], ["Jurusan", meta.jurusan||""],
+    ["Program Studi", meta.prodi||""], ["Durasi (menit)", meta.duration||""], ["Kode Ujian", meta.code||"(belum disimpan)"],
+    ["Diekspor", new Date().toLocaleString("id-ID")], ["Jumlah soal simulasi", rows.length],
+    ["- CLI", cnt("cli")], ["- Urutan", cnt("urut")], ["- Hitungan", cnt("hitung")], [],
+    ["PERHATIAN", "File ini memuat KUNCI JAWABAN. Jangan dibagikan kepada siswa."]
+  ];
+  const guide = [
+    ["Kolom","Keterangan"],
+    ["No / Bagian","Nomor soal pada ujian asal. Hanya informasi, diabaikan saat impor."],
+    ["Tipe","CLI, Urut, atau Hitung."],
+    ["Soal","Teks pertanyaan yang dilihat siswa."],
+    ["Prompt","Khusus CLI: tampilan prompt terminal, misalnya [admin@MikroTik] >"],
+    ["KunciJawaban (CLI)","Perintah yang benar, satu per baris. Awali dengan re: untuk pola regex."],
+    ["KunciJawaban (Urut)","Item dalam urutan yang BENAR, satu per baris (siswa melihatnya diacak)."],
+    ["KunciJawaban (Hitung)","Angka jawaban."],
+    ["Toleransi","Khusus Hitung: batas selisih dalam persen."],
+    ["Satuan","Khusus Hitung: misalnya Rp, %, unit."],
+    ["Impor ulang","File ini bisa diunggah kembali di Buat Ujian > Impor Soal dari Excel."]
+  ];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Simulasi");
+  const wi = XLSX.utils.aoa_to_sheet(info); wi["!cols"] = [{wch:24},{wch:60}];
+  XLSX.utils.book_append_sheet(wb, wi, "Info");
+  const wg = XLSX.utils.aoa_to_sheet(guide); wg["!cols"] = [{wch:24},{wch:80}];
+  XLSX.utils.book_append_sheet(wb, wg, "Petunjuk");
+  const slug = String(meta.title||"ujian").replace(/[^a-z0-9]+/gi,"_").replace(/^_|_$/g,"") || "ujian";
+  XLSX.writeFile(wb, `soal_simulasi_${slug}.xlsx`);
+  toast(`${rows.length} soal simulasi diekspor`);
+}
+function exportSimDraft(){ downloadSimWorkbook(state.examDraft, state.examDraft.questions); }
+async function exportSimExam(examId){
+  if(!firebaseReady) return toast("API_URL belum diisi");
+  toast("Menyiapkan file…", 1500);
+  const r = await api("exportExam",{token:state.token,examId});
+  if(!r || !r.ok) return toast((r && r.error) || "Gagal mengekspor", 3800);
+  downloadSimWorkbook({...r.exam}, r.questions);
 }
 function importExcel(evt){
   const file = evt.target.files[0];
@@ -1066,7 +1243,15 @@ function importExcel(evt){
         if(!soal) return;
         const tipeRaw = String(r.Tipe ?? r.tipe ?? "PG").trim().toLowerCase();
         const isEsai = tipeRaw.startsWith("esai") || tipeRaw.startsWith("essay");
-        if(isEsai){
+        const tp = tipeRaw.replace(/[^a-z]/g,"");
+        const nl = x => String(x ?? "").replace(/\r\n?/g,"\n").trim();
+        if(tp.startsWith("cli")){
+          state.examDraft.questions.push({type:"cli", soal:String(soal), prompt:nl(r.Prompt)||"[admin@MikroTik] >", kunci:nl(r.KunciJawaban)});
+        } else if(tp.startsWith("urut")){
+          state.examDraft.questions.push({type:"urut", soal:String(soal), items:nl(r.KunciJawaban)});
+        } else if(tp.startsWith("hitung")){
+          state.examDraft.questions.push({type:"hitung", soal:String(soal), jawab:String(r.KunciJawaban ?? "").trim(), toleransi:parseFloat(r.Toleransi)||1, satuan:String(r.Satuan ?? "")});
+        } else if(isEsai){
           if(countEsai(state.examDraft) >= MAX_ESAI){ skippedEsai++; return; }
           state.examDraft.questions.push({
             soal: String(soal), type:"esai",
@@ -1099,8 +1284,11 @@ async function saveExam(){
   if(!d.jurusan) return toast("Pilih jurusan terlebih dahulu");
   if(d.questions.length===0) return toast("Tambahkan minimal 1 soal");
   if(countEsai(d) > MAX_ESAI) return toast(`Maksimal ${MAX_ESAI} soal esai per ujian`);
-  for(const q of d.questions){
+  for(const [i,q] of d.questions.entries()){
     if(!q.soal.trim()) return toast("Ada soal yang kosong");
+    if(q.type==="cli" && !String(q.kunci||"").trim()) return toast(`Soal ${i+1} (CLI): perintah yang benar belum diisi`,3200);
+    if(q.type==="urut" && String(q.items||"").split("\n").filter(x=>x.trim()).length<2) return toast(`Soal ${i+1} (Urutan): isi minimal 2 item`,3200);
+    if(q.type==="hitung" && !isFinite(readNum(q.jawab))) return toast(`Soal ${i+1} (Hitungan): jawaban harus berupa angka`,3200);
   }
   if(!firebaseReady) return toast("API_URL belum diisi");
   try{
@@ -1159,14 +1347,16 @@ function viewRecap(){
         <span class="badge" style="background:${ex.active!==false?'#e3f6ec':'#fbe6e6'};color:${ex.active!==false?'var(--success)':'var(--danger)'}">${ex.active!==false?'● Aktif':'○ Nonaktif'}</span>
       </div>
       <span class="pill">Kode: ${esc(ex.code)}</span>
-      <div class="code-box" style="margin-top:12px">
-        <div class="grid2" style="text-align:center">
-          <div><div style="font-size:22px;font-weight:800;color:var(--primary)">${filtered.length}</div><div class="muted">Peserta</div></div>
-          <div><div style="font-size:22px;font-weight:800;color:var(--primary)">${avg}</div><div class="muted">Rata-rata</div></div>
-        </div>
+      <div class="stats">
+        <div class="stat"><b>${filtered.length}</b><span>Peserta</span></div>
+        <div class="stat"><b>${avg}</b><span>Rata-rata</span></div>
+        <div class="stat"><b>${max}</b><span>Tertinggi</span></div>
+        <div class="stat"><b>${min}</b><span>Terendah</span></div>
       </div>
-      <p class="muted">Tertinggi: <b>${max}</b> · Terendah: <b>${min}</b></p>
-      <button class="btn btn-sm ${ex.active!==false?'btn-danger':'btn-success'}" style="width:100%" onclick="toggleExamActive('${ex.id}',${ex.active!==false})">${ex.active!==false?'Nonaktifkan Ujian Ini':'✓ Aktifkan Kembali'}</button>
+      <div class="acts">
+        ${(ex.questions||[]).some(isSim) ? `<button class="btn btn-outline btn-sm" onclick="exportSimExam('${ex.id}')">⬇ Ekspor Soal Simulasi</button>` : ""}
+        <button class="btn btn-sm ${ex.active!==false?'btn-danger':'btn-success'}" onclick="toggleExamActive('${ex.id}',${ex.active!==false})">${ex.active!==false?'Nonaktifkan Ujian Ini':'✓ Aktifkan Kembali'}</button>
+      </div>
     </div>
 
     <div class="filters">
@@ -1180,19 +1370,18 @@ function viewRecap(){
       </select>
     </div>
 
-    <button class="btn btn-outline" onclick="exportRecap()">⬇ Export ke Excel</button>
-    <div style="height:12px"></div>
+    <div class="rcap-actions"><button class="btn btn-outline" onclick="exportRecap()">⬇ Export Rekap ke Excel</button></div>
 
     ${filtered.length===0 ? `<div class="empty"><div class="icon">${I.clock}</div>Belum ada siswa yang mengumpulkan</div>` : `
-    <div class="card" style="overflow-x:auto">
-      <table>
-        <tr><th>Foto</th><th>Nama</th><th>JK</th><th>Kelas</th><th>Jurusan</th><th>Nilai</th><th>Teori</th><th>Praktik</th><th>Esai</th><th>Pelanggaran</th><th>Status</th></tr>
+    <div class="card" id="recapCard" style="overflow-x:auto">
+      <table class="rtable">
+        <tr class="rh"><th>Foto</th><th>Nama</th><th>JK</th><th>Kelas</th><th>Jurusan</th><th>Nilai</th><th>Teori</th><th>Praktik</th><th>Esai</th><th>Pelanggaran</th><th>Status</th></tr>
         ${filtered.map(r=>`<tr>
-          <td>${r.foto ? `<img class="photo-thumb" src="${r.foto}" onclick="openPhotoModal('${r.id}')">` : `<span class="photo-thumb-placeholder">?</span>`}</td>
-          <td>${esc(r.nama)}</td><td>${r.gender==='Laki-laki'?'L':r.gender==='Perempuan'?'P':'-'}</td><td>${esc(r.kelas)}</td><td>${esc(r.jurusan)}</td><td><b>${r.score}</b></td><td>${r.nilaiTeori??'-'}</td><td>${r.jmlPraktik?r.nilaiPraktik:'-'}</td>
-          <td>${(r.totalEsai||0)>0 ? `<span class="link-x" style="color:var(--primary)" onclick="openEssayModal('${r.id}')">Lihat (${r.totalEsai})</span>` : '<span class="muted">-</span>'}</td>
-          <td>${r.violations ? `<span title="${esc((r.vlog||[]).join(' | '))}" style="color:var(--danger);font-weight:700">${r.violations}x</span>` : '<span class="muted">-</span>'}</td>
-          <td>${r.locked ? `<span class="badge lockbadge">Dikunci</span><button class="unlock" onclick="unlockStudent('${r.id}')">Buka kunci</button>` : `<span class="muted">Selesai${(r.riwayatKunci||[]).length?` · kunci pernah dibuka ${r.riwayatKunci.length}x`:""}</span>`}</td></tr>`).join("")}
+          <td data-l="Foto">${r.foto ? `<img class="photo-thumb" src="${r.foto}" onclick="openPhotoModal('${r.id}')">` : `<span class="photo-thumb-placeholder">?</span>`}</td>
+          <td class="nm" data-l="Nama">${esc(r.nama)}</td><td data-l="JK">${r.gender==='Laki-laki'?'L':r.gender==='Perempuan'?'P':'-'}</td><td data-l="Kelas">${esc(r.kelas)}</td><td data-l="Jurusan">${esc(r.jurusan)}</td><td data-l="Nilai"><b>${r.score}</b></td><td data-l="Teori">${r.nilaiTeori??'-'}</td><td data-l="Praktik">${r.jmlPraktik?r.nilaiPraktik:'-'}</td>
+          <td data-l="Esai">${(r.totalEsai||0)>0 ? `<span class="link-x" style="color:var(--primary)" onclick="openEssayModal('${r.id}')">Lihat (${r.totalEsai})</span>` : '<span class="muted">-</span>'}</td>
+          <td data-l="Pelanggaran">${r.violations ? `<span title="${esc((r.vlog||[]).join(' | '))}" style="color:var(--danger);font-weight:700">${r.violations}x</span>` : '<span class="muted">-</span>'}</td>
+          <td data-l="Status">${r.locked ? `<span class="badge lockbadge">Dikunci</span><button class="unlock" onclick="unlockStudent('${r.id}')">Buka kunci</button>` : `<span class="muted">Selesai${(r.riwayatKunci||[]).length?` · kunci pernah dibuka ${r.riwayatKunci.length}x`:""}</span>`}</td></tr>`).join("")}
       </table>
     </div>`}
   </div>`;
@@ -1722,6 +1911,7 @@ function viewExam(){
 }
 function goToQuestion(idx){ state.qIndex = idx; state.qAnim = true; render(); startTimer(); }
 const FAQ_GURU = [
+  {q:"Bagaimana cara mengekspor soal simulasi?", a:"Ada dua cara. (1) Di Dashboard Guru atau Rekap Hasil, klik \"Ekspor Soal Simulasi\" pada ujian yang punya soal CLI/Urutan/Hitungan. (2) Di halaman Buat Ujian, klik \"Ekspor Soal Simulasi (Excel)\" untuk soal yang sedang dibuat. File Excel berisi kunci jawaban, jadi jangan dibagikan ke siswa, dan bisa diimpor kembali lewat Impor Soal dari Excel."},
   {q:"Bagaimana cara membuka kunci ujian siswa?", a:"Buka Rekap Hasil, cari siswa berstatus Dikunci, periksa catatan pelanggarannya, lalu klik \"Buka kunci\". Siswa masuk lagi dengan kode dan nama yang sama. Sisa waktu saat dikunci dikembalikan (minimal 5 menit). Ujian harus dalam keadaan aktif."},
   {q:"Bagaimana cara membuat ujian baru?", a:"Di Dashboard Guru, klik \"+ Buat Ujian Baru\", isi judul, periode (UTS/UAS), kelas, jurusan, dan durasi, lalu tambahkan soal manual atau impor dari Excel."},
   {q:"Bagaimana cara mengimpor soal dari Excel?", a:"Unduh template Excel di halaman Buat Ujian, isi sesuai kolom yang tersedia (Soal, PilihanA-D, JawabanBenar), lalu unggah kembali file tersebut."},
@@ -1988,6 +2178,7 @@ function render(){
     studentJoin: viewStudentJoin, studentInfo: viewStudentInfo, studentPhoto: viewStudentPhoto, exam: viewExam,
     studentResult: viewStudentResult, locked: viewLocked
   };
+  document.body.dataset.view = state.view;
   app.innerHTML = (views[state.view] || viewHome)() + renderFAQModal() + renderPhotoModal() + renderEssayModal() + renderPreview();
   if(state.view === "studentPhoto" && !state.capturedPhoto) setTimeout(initCamera, 100);
   const td = document.getElementById("timerDisplay");
