@@ -148,6 +148,27 @@ body.time-critical{animation:screenFlash 1.6s ease-in-out infinite;}
 .time-banner{display:none;text-align:center;background:linear-gradient(120deg,#b91c1c,#7f1d1d);color:#fff;font-weight:700;font-size:13px;padding:9px;border-radius:11px;margin-bottom:12px;}
 body.time-critical .time-banner{display:block;animation:bannerFade 1.6s ease-in-out infinite;}
 @keyframes bannerFade{0%,100%{opacity:1;}50%{opacity:.75;}}
+
+.hero{background:radial-gradient(circle at 88% 0,rgba(212,160,23,.38),transparent 46%),linear-gradient(165deg,#071d47,#0b3d91);color:#fff;padding:34px 22px 66px;position:relative;overflow:hidden;}
+.hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.16) 1px,transparent 1px);background-size:18px 18px;-webkit-mask-image:linear-gradient(#000,transparent 85%);mask-image:linear-gradient(#000,transparent 85%);}
+.hero>*{position:relative;} .hero h1{color:#fff;font-size:29px;line-height:1.2;margin:16px 0 8px;} .hero p{color:rgba(255,255,255,.78);margin:0 0 16px;}
+.hchips span{display:inline-block;padding:6px 12px;border:1px solid rgba(255,255,255,.3);border-radius:999px;font-size:12.5px;margin:0 6px 6px 0;}
+.lg-sheet{margin:-42px 16px 24px;background:#fff;border-radius:22px;padding:20px;box-shadow:0 18px 40px rgba(7,29,71,.16);position:relative;}
+.lg-btn{display:flex;align-items:center;gap:14px;width:100%;padding:15px;border-radius:16px;border:2px solid var(--border);background:#fff;cursor:pointer;text-align:left;font:inherit;color:var(--text);margin-bottom:12px;}
+.lg-btn.main{background:var(--primary);color:#fff;border-color:var(--primary);} .lg-btn b{display:block;font-size:16px;} .lg-btn small{opacity:.75;}
+.lg-ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:22px;background:var(--primary-light);flex:none;} .lg-btn.main .lg-ic{background:rgba(255,255,255,.16);}
+.ptabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.ptab{border:2px solid var(--border);background:#fff;border-radius:14px;padding:10px 12px;text-align:left;font:inherit;cursor:pointer;color:var(--text);}
+.ptab b{display:block;font-size:13px;} .ptab span{font-size:11.5px;color:var(--muted);} .ptab.on{border-color:var(--primary);background:var(--primary-light);}
+.term{background:#0b1220;border-radius:14px;overflow:hidden;border:1px solid #1d2a44;}
+.term-bar{display:flex;gap:6px;align-items:center;padding:9px 12px;background:#121c31;} .term-bar i{width:9px;height:9px;border-radius:50%;background:#3a4a6b;}
+.term-bar span{margin-left:8px;color:#8fb3ff;font:12px ui-monospace,Menlo,monospace;}
+.term-in{width:100%;border:0;background:transparent;color:#d7e4ff;font:13.5px/1.6 ui-monospace,Menlo,monospace;padding:12px;resize:vertical;outline:none;margin:0;}
+.slots{display:flex;flex-wrap:wrap;gap:8px;padding:10px;border:1.5px dashed var(--border);border-radius:14px;min-height:52px;margin-bottom:10px;align-items:center;}
+.chip{padding:9px 13px;border-radius:12px;background:#eef1f8;font-size:14px;font-weight:600;cursor:pointer;user-select:none;} .chip.on{background:var(--primary);color:#fff;}
+.chip b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:rgba(255,255,255,.22);margin-right:8px;font-size:12px;}
+.pool .chip{background:var(--gold-light);color:var(--gold-dark);}
+.calc{display:flex;align-items:center;gap:10px;} .calc input{font-size:22px;font-weight:700;text-align:right;margin:0;} .calc span{font-weight:700;color:var(--muted);}
 </style>
 </head>
 <body>
@@ -155,7 +176,7 @@ body.time-critical .time-banner{display:block;animation:bannerFade 1.6s ease-in-
 
 <script>
 /* 1) KONEKSI KE GOOGLE SHEETS (Apps Script) - isi URL Web App hasil Deploy (lihat Code.gs) */
-const API_URL = "https://script.google.com/macros/s/AKfycbzGATHLJi00wY0MqLXLW6bAIsa2zjUHHq_Ep47MaIn-I4onHUX6qYSldr_Z8nkmPwqvNA/exec";
+const API_URL = "GANTI_DENGAN_URL_WEB_APP";
 const firebaseReady = API_URL.startsWith("https://");
 async function api(action, data={}, tries=4){
   for(let i=0;i<tries;i++){
@@ -263,45 +284,65 @@ function topbar(title, onBack, faqType){
 /* ============================================================
    4) VIEW: HOME (pilih peran)
    ============================================================ */
+const SIM = {cli:"Simulasi CLI", urut:"Simulasi Urutan", hitung:"Simulasi Hitungan"};
+const TYPE_LABEL = {pg:"Pilihan Ganda", esai:"Esai", ...SIM};
+const isSim = q => !!SIM[q.type];
+function newSim(t){
+  if(t==="cli") return {type:"cli", soal:"", prompt:"[admin@MikroTik] >", kunci:""};
+  if(t==="urut") return {type:"urut", soal:"", items:""};
+  return {type:"hitung", soal:"", jawab:"", toleransi:1, satuan:""};
+}
+function simBuilder(q,i){
+  const f = k => `oninput="state.examDraft.questions[${i}].${k}=this.value"`;
+  if(q.type==="cli") return `<label>Prompt terminal</label><input value="${esc(q.prompt)}" ${f("prompt")}>
+    <label>Perintah yang benar (satu per baris; awali "re:" untuk pola regex)</label>
+    <textarea rows="4" placeholder="/ip address add address=192.168.10.1/24 interface=ether2" ${f("kunci")}>${esc(q.kunci)}</textarea>
+    <p class="muted" style="margin:0">Contoh TKJ: konfigurasi IP, DHCP, NAT, atau perintah Linux. Dinilai otomatis per perintah.</p>`;
+  if(q.type==="urut") return `<label>Item dalam urutan BENAR (satu per baris; siswa melihatnya diacak)</label>
+    <textarea rows="4" placeholder="Putih-Oranye&#10;Oranye&#10;Putih-Hijau" ${f("items")}>${esc(q.items)}</textarea>
+    <p class="muted" style="margin:0">Contoh: urutan kabel T568B (TKJ) atau alur funnel pemasaran (Bisnis Digital).</p>`;
+  return `<div class="grid2"><div><label>Jawaban (angka)</label><input inputmode="decimal" value="${esc(q.jawab)}" ${f("jawab")}></div>
+    <div><label>Toleransi (%)</label><input type="number" value="${esc(q.toleransi)}" ${f("toleransi")}></div></div>
+    <label>Satuan (opsional)</label><input placeholder="Rp, %, unit" value="${esc(q.satuan)}" ${f("satuan")}>
+    <p class="muted" style="margin:0">Contoh Bisnis Digital: HPP, margin, BEP, ROAS. Tulis data lengkap di kolom pertanyaan.</p>`;
+}
+function partTabs(qs,i){
+  const cnt = sim => { const ix = qs.map((q,k)=>k).filter(k=>isSim(qs[k])===sim); return [ix.filter(k=>String(state.answers[k]||"").trim()).length, ix.length, ix[0]]; };
+  const cur = isSim(qs[i]), A = cnt(false), B = cnt(true);
+  if(!A[1] || !B[1]) return "";
+  const tab = (sim,c,label) => `<button class="ptab ${cur===sim?"on":""}" onclick="goToQuestion(${c[2]})"><b>${label}</b><span>${c[0]}/${c[1]} terjawab</span></button>`;
+  return `<div class="ptabs">${tab(false,A,"Bagian A · Teori")}${tab(true,B,"Bagian B · Simulasi Praktik")}</div>`;
+}
+function simAnswer(q,i){
+  if(q.type==="cli") return `<div class="term"><div class="term-bar"><i></i><i></i><i></i><span>${esc(q.prompt||"terminal")}</span></div>
+    <textarea class="term-in" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Ketik perintah, satu per baris" oninput="updateEssayAnswer(${i},this.value)">${esc(state.answers[i]||"")}</textarea></div>
+    <p class="muted" style="margin-top:8px">Ketik perintah konfigurasi satu per baris. Nilai dihitung otomatis setelah dikumpulkan.</p>`;
+  if(q.type==="urut"){
+    const sel = Array.isArray(state.answers[i]) ? state.answers[i] : [], rest = q.items.map((x,k)=>[x,k]).filter(([x])=>!sel.includes(x));
+    return `<p class="muted">Ketuk item sesuai urutan yang benar. Ketuk item di atas untuk membatalkan.</p>
+    <div class="slots">${sel.length ? sel.map((x,k)=>`<div class="chip on" onclick="uTap(${i},${k},1)"><b>${k+1}</b>${esc(x)}</div>`).join("") : `<span class="muted">Belum ada item dipilih</span>`}</div>
+    <div class="slots pool">${rest.map(([x,k])=>`<div class="chip" onclick="uTap(${i},${k},0)">${esc(x)}</div>`).join("")}</div>`;
+  }
+  return `<div class="calc"><input inputmode="decimal" placeholder="Jawaban" value="${esc(state.answers[i]||"")}" oninput="updateEssayAnswer(${i},this.value)"><span>${esc(q.satuan||"")}</span></div>
+    <p class="muted" style="margin-top:8px">Isi angka saja. Pembulatan kecil masih diterima sesuai toleransi guru.</p>`;
+}
+function uTap(i,k,rem){
+  const q = state.currentExam.questions[i], a = Array.isArray(state.answers[i]) ? [...state.answers[i]] : [];
+  if(rem) a.splice(k,1); else a.push(q.items[k]);
+  state.answers[i] = a; render(); startTimer();
+}
+function authShell(title,sub,body){
+  return `<div class="hero" style="padding-bottom:58px"><button class="back" onclick="nav('home')" style="background:rgba(255,255,255,.16);color:#fff">←</button><h1>${title}</h1><p>${sub}</p></div><div class="lg-sheet fadein">${body}</div>`;
+}
 function viewHome(){
-  return `
-  ${topbar("Ujian Online")}
-  <div class="container fadein">
-    <div class="brand-header" style="margin-top:6px">
-      <span class="school-name">SMKS Ciledug Al-Musaddadiyah</span>
-      <span class="acc-badge">AKREDITASI A</span>
-    </div>
-    <p class="center" style="margin-top:2px">Pilih peran Anda untuk melanjutkan.</p>
-    <div class="grid2">
-      <div class="card tap role-card" onclick="nav('teacherLogin')">
-        <div class="role-icon">
-          <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
-            <circle cx="24" cy="24" r="23" fill="url(#gGuru)"/>
-            <path d="M24 14a6 6 0 100 12 6 6 0 000-12z" stroke="#fff" stroke-width="2"/>
-            <path d="M13 36c1.5-6 6-9.5 11-9.5S33.5 30 35 36" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-            <path d="M15 17l9-4 9 4-9 4-9-4z" fill="#fbeecb" opacity=".9"/>
-            <defs><linearGradient id="gGuru" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#0b3d91"/><stop offset="1" stop-color="#123f9e"/></linearGradient></defs>
-          </svg>
-        </div>
-        <h3>Guru</h3>
-        <p class="muted" style="margin:0">Buat & kelola ujian</p>
-      </div>
-      <div class="card tap role-card" onclick="nav('studentJoin')">
-        <div class="role-icon">
-          <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
-            <circle cx="24" cy="24" r="23" fill="url(#gSiswa)"/>
-            <rect x="14" y="13" width="20" height="24" rx="2" fill="#fff" opacity=".95"/>
-            <path d="M18 20h12M18 25h12M18 30h7" stroke="#0b3d91" stroke-width="1.6" stroke-linecap="round"/>
-            <path d="M30 28l4 4-2 5-5-2 3-7z" fill="#d4a017"/>
-            <defs><linearGradient id="gSiswa" x1="0" y1="0" x2="48" y2="48"><stop stop-color="#d4a017"/><stop offset="1" stop-color="#a87a0c"/></linearGradient></defs>
-          </svg>
-        </div>
-        <h3>Siswa</h3>
-        <p class="muted" style="margin:0">Ikuti ujian</p>
-      </div>
-    </div>
-    ${!firebaseReady ? `<div class="card" style="border-color:var(--danger)"><b style="color:var(--danger)">⚠ API_URL belum diisi.</b><p style="margin:6px 0 0">Isi <code>API_URL</code> di bagian atas &lt;script&gt; dengan URL Web App Apps Script Anda (lihat Code.gs).</p></div>` : ""}
-  </div>`;
+  return `<div class="hero"><div style="font-weight:700;font-size:13px;opacity:.85">SMKS Ciledug Al-Musaddadiyah</div>
+    <h1>Ujian Kompetensi<br>Teori &amp; Praktik</h1><p>Soal teori dan simulasi praktik dalam satu ujian, dikerjakan langsung dari HP.</p>
+    <div class="hchips"><span>Teknik Komputer &amp; Jaringan</span><span>Bisnis Digital</span><span>Simulasi CLI</span></div></div>
+    <div class="lg-sheet fadein">
+      <button class="lg-btn main" onclick="nav('studentJoin')"><span class="lg-ic">🎓</span><span><b>Masuk sebagai Siswa</b><small>Pakai kode ujian dari guru</small></span></button>
+      <button class="lg-btn" onclick="nav('teacherLogin')"><span class="lg-ic">🧑‍🏫</span><span><b>Masuk sebagai Guru</b><small>Buat ujian &amp; lihat hasil</small></span></button>
+      ${!firebaseReady ? `<p style="color:var(--danger);margin:0"><b>⚠ API_URL belum diisi.</b> Lihat petunjuk di Code.gs.</p>` : ""}
+    </div>`;
 }
 
 /* ============================================================
@@ -432,19 +473,25 @@ function viewBuildExam(){
 
     <div class="card">
       <div class="row-between"><h3>Soal (${d.questions.length})</h3></div>
-      <p class="muted" style="margin-top:-4px">Pilihan Ganda: ${d.questions.length - countEsai(d)} · Esai: ${countEsai(d)}/${MAX_ESAI}</p>
+      <p class="muted" style="margin-top:-4px">Teori PG: ${d.questions.filter(q=>q.type==='pg').length} · Esai: ${countEsai(d)}/${MAX_ESAI} · Simulasi: ${d.questions.filter(isSim).length}</p>
       <div class="grid2" style="margin-bottom:14px">
         <button class="btn btn-outline btn-sm" onclick="addManualQuestion('pg')">+ Pilihan Ganda</button>
         <button class="btn btn-outline btn-sm" ${countEsai(d)>=MAX_ESAI?"disabled title='Batas maksimal esai tercapai'":""} onclick="addManualQuestion('esai')">+ Soal Esai</button>
       </div>
+      <p class="muted" style="margin:-4px 0 6px"><b>Bagian B · Simulasi Praktik</b></p>
+      <div class="grid2" style="margin-bottom:14px;grid-template-columns:1fr 1fr 1fr">
+        <button class="btn btn-outline btn-sm" onclick="addManualQuestion('cli')">+ CLI</button>
+        <button class="btn btn-outline btn-sm" onclick="addManualQuestion('urut')">+ Urutan</button>
+        <button class="btn btn-outline btn-sm" onclick="addManualQuestion('hitung')">+ Hitungan</button>
+      </div>
       ${d.questions.map((q,i)=>`
         <div class="qbuild">
           <div class="row-between">
-            <b>Soal ${i+1} <span class="pill ${q.type==='esai'?'gold':''}" style="margin-left:6px;vertical-align:middle">${q.type==='esai'?'Esai':'Pilihan Ganda'}</span></b>
+            <b>Soal ${i+1} <span class="pill ${q.type!=='pg'?'gold':''}" style="margin-left:6px;vertical-align:middle">${TYPE_LABEL[q.type]||'Pilihan Ganda'}</span></b>
             <span class="link-x" onclick="removeQuestion(${i})">Hapus</span>
           </div>
           <textarea rows="2" placeholder="Tulis pertanyaan" oninput="state.examDraft.questions[${i}].soal=this.value">${esc(q.soal)}</textarea>
-          ${q.type === "esai" ? `
+          ${isSim(q) ? simBuilder(q,${i}) : q.type === "esai" ? `
             <label style="margin-top:2px">Kunci Jawaban / Rubrik (opsional, acuan penilaian guru)</label>
             <textarea rows="2" placeholder="Contoh jawaban ideal atau poin-poin penilaian..." oninput="state.examDraft.questions[${i}].kunci=this.value">${esc(q.kunci||"")}</textarea>
             <p class="muted" style="margin:0 0 4px">Soal esai dinilai manual oleh guru setelah siswa mengumpulkan jawaban.</p>
@@ -466,6 +513,7 @@ function viewBuildExam(){
 }
 function addManualQuestion(type){
   const d = state.examDraft;
+  if(SIM[type]){ d.questions.push(newSim(type)); return render(); }
   if(type === "esai"){
     if(countEsai(d) >= MAX_ESAI) return toast(`Maksimal ${MAX_ESAI} soal esai per ujian`);
     d.questions.push({soal:"", type:"esai", kunci:""});
@@ -621,10 +669,10 @@ function viewRecap(){
     ${filtered.length===0 ? `<div class="empty"><div class="icon">🕒</div>Belum ada siswa yang mengumpulkan</div>` : `
     <div class="card" style="overflow-x:auto">
       <table>
-        <tr><th>Foto</th><th>Nama</th><th>JK</th><th>Kelas</th><th>Jurusan</th><th>Nilai PG</th><th>Esai</th><th>Pelanggaran</th></tr>
+        <tr><th>Foto</th><th>Nama</th><th>JK</th><th>Kelas</th><th>Jurusan</th><th>Nilai</th><th>Teori</th><th>Praktik</th><th>Esai</th><th>Pelanggaran</th></tr>
         ${filtered.map(r=>`<tr>
           <td>${r.foto ? `<img class="photo-thumb" src="${r.foto}" onclick="openPhotoModal('${r.id}')">` : `<span class="photo-thumb-placeholder">?</span>`}</td>
-          <td>${esc(r.nama)}</td><td>${r.gender==='Laki-laki'?'L':r.gender==='Perempuan'?'P':'-'}</td><td>${esc(r.kelas)}</td><td>${esc(r.jurusan)}</td><td><b>${r.score}</b></td>
+          <td>${esc(r.nama)}</td><td>${r.gender==='Laki-laki'?'L':r.gender==='Perempuan'?'P':'-'}</td><td>${esc(r.kelas)}</td><td>${esc(r.jurusan)}</td><td><b>${r.score}</b></td><td>${r.nilaiTeori??'-'}</td><td>${r.jmlPraktik?r.nilaiPraktik:'-'}</td>
           <td>${(r.totalEsai||0)>0 ? `<span class="link-x" style="color:var(--primary)" onclick="openEssayModal('${r.id}')">Lihat (${r.totalEsai})</span>` : '<span class="muted">-</span>'}</td>
           <td>${r.violations ? `<span title="${esc((r.vlog||[]).join(' | '))}" style="color:var(--danger);font-weight:700">${r.violations}x</span>` : '<span class="muted">-</span>'}</td></tr>`).join("")}
       </table>
@@ -677,7 +725,7 @@ function exportRecap(){
   const data = filtered.map(r=>({
     Nama:r.nama, JenisKelamin:r.gender||"", TempatTanggalLahir:r.ttl||"",
     Kelas:r.kelas, Jurusan:r.jurusan, ProgramStudi:r.prodi||"",
-    NilaiPG:r.score, BenarPG:r.correctCount, TotalPG:r.total,
+    Nilai:r.score, NilaiTeori:r.nilaiTeori??"", NilaiPraktik:r.jmlPraktik?r.nilaiPraktik:"", BenarPG:r.correctCount, TotalPG:r.total,
     JumlahSoalEsai:r.totalEsai||0, JawabanEsai: formatEssayForExport(r, ex),
     Pelanggaran:r.violations||0, LogPelanggaran:(r.vlog||[]).join(" | "),
     WaktuPelaksanaan:r.waktuUjian||""
@@ -951,7 +999,7 @@ function viewExam(){
     </div>
     <div class="progressbar"><div style="width:${((i+1)/qs.length*100)}%"></div></div>
 
-    <div class="card q-card ${animClass}">
+    ${partTabs(qs,i)}<div class="card q-card ${animClass}">
       <div class="row-between" style="align-items:flex-start;margin-bottom:12px">
         <div class="q-badge">${i+1}</div>
         <button class="flag-btn ${isFlagged?'active':''}" onclick="toggleFlag(${i})" title="Tandai untuk ditinjau">${isFlagged?'★':'☆'}</button>
@@ -959,7 +1007,7 @@ function viewExam(){
       ${q.type==='esai' ? `<span class="pill gold" style="margin-bottom:8px">Esai</span>` : ""}
       <h3 style="font-size:17px;line-height:1.5;font-weight:600">${esc(q.soal)}</h3>
       <div style="margin-top:14px">
-      ${q.type === "esai" ? `
+      ${isSim(q) ? simAnswer(q,i) : q.type === "esai" ? `
         <textarea id="essayInput${i}" rows="7" placeholder="Tulis jawaban Anda di sini..." oninput="updateEssayAnswer(${i}, this.value)">${esc(state.answers[i]||"")}</textarea>
         <p class="muted" style="margin-top:-6px">Soal esai akan dinilai secara manual oleh guru dan tidak memengaruhi nilai pilihan ganda otomatis.</p>
       ` : `
@@ -974,7 +1022,7 @@ function viewExam(){
     </div>
 
     <div class="q-nav">
-      ${qs.map((_,idx)=>`<div class="q-dot ${idx===i?'current':(String(state.answers[idx]||"").trim()?'answered':'')} ${state.flagged[idx]?'flagged':''}" id="qdot${idx}" onclick="goToQuestion(${idx})">${idx+1}</div>`).join("")}
+      ${qs.map((_,idx)=>isSim(qs[idx])!==isSim(q) ? "" : `<div class="q-dot ${idx===i?'current':(String(state.answers[idx]||"").trim()?'answered':'')} ${state.flagged[idx]?'flagged':''}" id="qdot${idx}" onclick="goToQuestion(${idx})">${idx+1}</div>`).join("")}
     </div>
 
     <div class="grid2">
