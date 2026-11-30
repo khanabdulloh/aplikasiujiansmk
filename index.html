@@ -779,7 +779,7 @@ async function api(action, data={}, tries=4, opts={}){
 async function apiNet(action, data={}, tries=4){
   for(let i=0;i<tries;i++){
     try{
-      const body = JSON.stringify({action,...(TOKA.includes(action) && state.tok ? {tok:state.tok, catatan:state.nlog||[]} : {}),...data});
+      const body = JSON.stringify({action,...(TOKA.includes(action) && state.studentInfo && state.studentInfo.nisn ? {nisn:state.studentInfo.nisn} : {}),...(TOKA.includes(action) && state.tok ? {tok:state.tok, catatan:state.nlog||[]} : {}),...data});
       const ctl = typeof AbortController!=="undefined" ? new AbortController() : null;
       const to = ctl ? setTimeout(()=>ctl.abort(), (action==="submit"||action==="start") ? 45000 : 30000) : 0; // koneksi menggantung tidak boleh membuat layar macet
       let j;
@@ -1796,13 +1796,14 @@ function viewRecap(){
     ${state.recapLoading ? `<div class="spin" role="status" aria-label="Memuat rekap"></div>` : filtered.length===0 ? `<div class="empty"><div class="icon">${I.clock}</div>Belum ada siswa yang mengumpulkan</div>` : `
     <div class="card" id="recapCard" style="overflow-x:auto">
       <table class="rtable">
-        <tr class="rh"><th>Foto</th><th>Nama</th><th>JK</th><th>Kelas</th><th>Jurusan</th><th>Nilai</th><th>Teori</th><th>Praktik</th><th>Esai</th><th>Pelanggaran</th><th>Pengingat</th><th>Status</th></tr>
+        <tr class="rh"><th>Foto</th><th>Nama</th><th>JK</th><th>Kelas</th><th>Jurusan</th><th>Nilai</th><th>Teori</th><th>Praktik</th><th>Esai</th><th>Pelanggaran</th><th>Pengingat</th><th>Catatan Sistem</th><th>Status</th></tr>
         ${filtered.map(r=>`<tr>
           <td data-l="Foto">${safeImg(r.foto) ? `<img class="photo-thumb" loading="lazy" decoding="async" alt="Foto ${esc(r.nama)}" src="${esc(safeImg(r.foto))}" data-id="${esc(r.id)}" onclick="openPhotoModal(this.dataset.id)">` : `<span class="photo-thumb-placeholder">?</span>`}</td>
-          <td class="nm" data-l="Nama">${esc(r.nama)}</td><td data-l="JK">${r.gender==='Laki-laki'?'L':r.gender==='Perempuan'?'P':'-'}</td><td data-l="Kelas">${esc(r.kelas)}</td><td data-l="Jurusan">${esc(r.jurusan)}</td><td data-l="Nilai"><b>${numOk(r.score)?r.score:"-"}</b></td><td data-l="Teori">${r.nilaiTeori??'-'}</td><td data-l="Praktik">${r.jmlPraktik?r.nilaiPraktik:'-'}</td>
+          <td class="nm" data-l="Nama">${esc(r.nama)}${r.nisn ? `<br><small class="muted">${esc(r.nisn)}</small>` : ""}</td><td data-l="JK">${r.gender==='Laki-laki'?'L':r.gender==='Perempuan'?'P':'-'}</td><td data-l="Kelas">${esc(r.kelas)}</td><td data-l="Jurusan">${esc(r.jurusan)}</td><td data-l="Nilai"><b>${numOk(r.score)?r.score:"-"}</b></td><td data-l="Teori">${r.nilaiTeori??'-'}</td><td data-l="Praktik">${r.jmlPraktik?r.nilaiPraktik:'-'}</td>
           <td data-l="Esai">${(r.totalEsai||0)>0 ? `<span class="link-x" style="color:var(--primary)" data-id="${esc(r.id)}" onclick="openEssayModal(this.dataset.id)">Lihat (${r.totalEsai})</span>` : '<span class="muted">-</span>'}</td>
           <td data-l="Pelanggaran">${r.violations ? `<span title="${esc((r.vlog||[]).join(' | '))}" style="color:var(--danger);font-weight:700">${r.violations}x</span>` : '<span class="muted">-</span>'}</td>
           <td data-l="Pengingat">${(r.catatan||[]).length ? `<span title="${esc(r.catatan.join(' | '))}" style="color:var(--gold-dark);font-weight:700">${r.catatan.length}x</span>` : '<span class="muted">-</span>'}</td>
+          <td data-l="Sistem">${(r.slog||[]).length ? `<span title="${esc(r.slog.join(' | '))}" style="color:var(--danger);font-weight:700">${r.slog.length}x</span>` : '<span class="muted">-</span>'}</td>
           <td data-l="Status">${r.locked ? `<span class="badge lockbadge">Dikunci</span><button class="unlock" data-id="${esc(r.id)}" onclick="unlockStudent(this.dataset.id)">Buka kunci</button>` : `<span class="muted">Selesai${r.late?" · otomatis":""}${(r.riwayatKunci||[]).length?` · kunci pernah dibuka ${r.riwayatKunci.length}x`:""}</span>`}</td></tr>`).join("")}
       </table>
     </div>`}
@@ -1814,7 +1815,7 @@ function unlockStudent(resultId){
   const log = (r.vlog||[]).map((v,k)=>`${k+1}. ${v}`).join("\n");
   ask(`Buka kunci ujian ${r.nama}?\n\n${log}\n\nNilai sementara akan dihapus dan siswa dapat melanjutkan ujian.`, "Buka kunci", async ()=>{
     const exam = state.recapExam;
-    const res = await api("unlock",{token:state.token, examId:exam.id, nama:r.nama},1);
+    const res = await api("unlock",{token:state.token, examId:exam.id, nama:r.nama, nisn:r.nisn||""},1);
     if(!res.ok) return toast(res.error||"Gagal membuka kunci. Pastikan Code.gs sudah diperbarui.",3500);
     toast("Kunci dibuka. Minta siswa masuk kembali.",3500);
     openRecap(exam.id);
@@ -1866,11 +1867,11 @@ function _exportRecap(){
   const filtered = state.recapResults.filter(r => (!f.kelas || r.kelas===f.kelas) && (!f.jurusan || r.jurusan===f.jurusan));
   if(!filtered.length) return toast("Belum ada data untuk diekspor");
   const data = filtered.map(r=>({
-    Nama:r.nama, JenisKelamin:r.gender||"", TempatTanggalLahir:r.ttl||"",
+    Nama:r.nama, NISN:r.nisn||"", JenisKelamin:r.gender||"", TempatTanggalLahir:r.ttl||"",
     Kelas:r.kelas, Jurusan:r.jurusan, ProgramStudi:r.prodi||"",
     Nilai:r.score, NilaiTeori:r.nilaiTeori??"", NilaiPraktik:r.jmlPraktik?r.nilaiPraktik:"", BenarPG:r.correctCount, TotalPG:r.total,
     JumlahSoalEsai:r.totalEsai||0, JawabanEsai: formatEssayForExport(r, ex),
-    Status:r.locked?"Dikunci":"Selesai", KunciDibuka:(r.riwayatKunci||[]).length, Pelanggaran:r.violations||0, LogPelanggaran:(r.vlog||[]).join(" | "), Pengingat:(r.catatan||[]).length, CatatanPengingat:(r.catatan||[]).join(" | "), DikumpulkanOtomatis:r.late?"Ya":"",
+    Status:r.locked?"Dikunci":"Selesai", KunciDibuka:(r.riwayatKunci||[]).length, Pelanggaran:r.violations||0, LogPelanggaran:(r.vlog||[]).join(" | "), Pengingat:(r.catatan||[]).length, CatatanPengingat:(r.catatan||[]).join(" | "), CatatanSistem:(r.slog||[]).join(" | "), DikumpulkanOtomatis:r.late?"Ya":"",
     WaktuPelaksanaan:r.waktuUjian||""
   }));
   const ws = XLSX.utils.json_to_sheet(data);
@@ -1918,6 +1919,8 @@ function viewStudentInfo(){
     <div class="card">
       <label>Nama Lengkap</label>
       <input id="s_nama" placeholder="NAMA ANDA" style="text-transform:uppercase" autocomplete="name" autocapitalize="characters">
+      <label>NISN <span class="muted">(10 digit)</span></label>
+      <input id="s_nisn" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="Contoh: 0123456789" oninput="this.value=this.value.replace(/\D/g,'')">
       <label>Jenis Kelamin</label>
       <select id="s_gender">
         <option value="">Pilih jenis kelamin</option>
@@ -1951,6 +1954,7 @@ function nowLabel(){
 let camStream = null;
 function proceedToPhoto(){
   const nama = document.getElementById("s_nama").value.trim().replace(/\s+/g," ").toUpperCase();
+  const nisn = (document.getElementById("s_nisn").value||"").replace(/\D/g,"");
   const gender = document.getElementById("s_gender").value;
   const tempatLahir = document.getElementById("s_tempatlahir").value.trim();
   const tglLahir = document.getElementById("s_tgllahir").value;
@@ -1959,13 +1963,14 @@ function proceedToPhoto(){
   const prodi = document.getElementById("s_prodi").value.trim();
   const waktuUjian = document.getElementById("s_waktu").value;
   if(!nama || !kelas) return toast("Nama dan kelas wajib diisi");
+  if(!/^\d{10}$/.test(nisn)) return toast("NISN harus 10 digit angka");
   if(!gender) return toast("Pilih jenis kelamin");
   if(!tempatLahir || !tglLahir) return toast("Tempat dan tanggal lahir wajib diisi");
   const dob = new Date(tglLahir+"T00:00:00"), umur = (Date.now()-dob)/31557600000;
   if(isNaN(dob) || umur<8 || umur>50) return toast("Periksa kembali tanggal lahir Anda");
   const tglLahirLabel = new Date(tglLahir+"T00:00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
   state.pendingStudentInfo = {
-    nama, kelas, jurusan, prodi, gender,
+    nama, nisn, kelas, jurusan, prodi, gender,
     tempatLahir, tanggalLahir: tglLahirLabel,
     ttl: `${tempatLahir}, ${tglLahirLabel}`,
     waktuUjian
