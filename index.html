@@ -1022,10 +1022,12 @@ function simUrut(q,i){
 function readNum(x){ // sama dengan pembacaan angka di Code.gs
   let s = String(x).replace(/[^\d.,-]/g,"");
   if(s.includes(".") && s.includes(",")) s = s.replace(/\./g,"").replace(",",".");
-  else if(/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g,"");
+  else if(/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g,""); // "1.500" = ribuan, tetapi "0.125" = desimal
   else s = s.replace(",",".");
   return parseFloat(s);
 }
+// angka asli (dari server / sel Excel) ditulis dengan koma desimal, agar 3.142 tidak terbaca sebagai ribuan (3142)
+const numText = x => typeof x==="number" ? String(x).replace(".",",") : String(x ?? "").trim();
 const readLabel = v => { const n = readNum(v); return String(v).trim()==="" ? "Belum ada jawaban" : isFinite(n) ? "Terbaca: " + n.toLocaleString("id-ID",{maximumFractionDigits:6}) : "Angka belum terbaca"; };
 function calcInput(v,i){ simType(i,v); document.getElementById("calcRead").textContent = readLabel(v); }
 function calcKey(c,i){
@@ -1313,7 +1315,7 @@ async function startEditExam(examId){
     if(q.type==="esai") return {type:"esai", soal:q.soal, kunci:q.kunci||""};
     if(q.type==="cli") return {type:"cli", soal:q.soal, prompt:q.prompt||"[admin@MikroTik] >", kunci:q.kunci||""};
     if(q.type==="urut") return {type:"urut", soal:q.soal, items:q.items||""};
-    return {type:"hitung", soal:q.soal, jawab:String(q.jawab ?? ""), toleransi:q.toleransi, satuan:q.satuan||""};
+    return {type:"hitung", soal:q.soal, jawab:numText(q.jawab), toleransi:q.toleransi, satuan:q.satuan||""};
   });
   state.examDraft = {editId:examId, sessions:r.sessions||0, title:e.title||"", periode:e.periode||"UTS", jurusan:e.jurusan||"", kelas:e.kelas||"", prodi:e.prodi||"", duration:+e.duration||30, questions:qs};
   nav("buildExam"); window.scrollTo(0,0);
@@ -1655,7 +1657,7 @@ function _importExcel(evt, scope){ // scope: "teori" (PG/Esai) atau "sim" (CLI/U
         if((scope==="sim") !== isSimRow){ skippedOther++; return; }
         if(isCli) out.push({type:"cli", soal:String(soal), prompt:nl(r.Prompt)||"[admin@MikroTik] >", kunci:nl(r.KunciJawaban)});
         else if(isUrut) out.push({type:"urut", soal:String(soal), items:nl(r.KunciJawaban)});
-        else if(isHitung) out.push({type:"hitung", soal:String(soal), jawab:String(r.KunciJawaban ?? "").trim(), toleransi:tolVal(r.Toleransi), satuan:String(r.Satuan ?? "")});
+        else if(isHitung) out.push({type:"hitung", soal:String(soal), jawab:numText(r.KunciJawaban), toleransi:tolVal(r.Toleransi), satuan:String(r.Satuan ?? "")});
         else if(tp==="bs" || tp==="tf" || tp.startsWith("benar") || tp.startsWith("truefalse")){
           const v = String(r.JawabanBenar ?? r.jawabanBenar ?? "").trim().toLowerCase();
           out.push({type:"bs", soal:String(soal), benar:["benar","b","true","ya","betul","1"].includes(v)});
