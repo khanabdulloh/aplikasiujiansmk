@@ -63,7 +63,7 @@ p{color:var(--muted);line-height:1.55;margin:0 0 14px;}
 .btn-gold{background:linear-gradient(120deg,var(--gold),var(--gold-dark));color:#3a2a03;box-shadow:0 4px 14px rgba(212,160,23,.35);}
 .btn-sm{padding:9px 12px;font-size:13px;width:auto;}
 .btn[disabled]{opacity:.5;pointer-events:none;}
-input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid var(--border);border-radius:12px;font-size:15px;margin-bottom:12px;background:#fbfcfe;color:var(--text);font-family:inherit;transition:border-color .15s,box-shadow .15s,background .15s;}
+input,select,textarea{width:100%;padding:13px 14px;border:1.5px solid var(--border);border-radius:12px;font-size:16px;margin-bottom:12px;background:#fbfcfe;color:var(--text);font-family:inherit;transition:border-color .15s,box-shadow .15s,background .15s;}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);background:#fff;box-shadow:0 0 0 4px rgba(11,61,145,.08);}
 label{font-size:13px;font-weight:700;color:var(--primary);display:block;margin-bottom:6px;letter-spacing:.01em;}
 .role-card{padding:30px 20px;text-align:center;border-radius:22px;position:relative;overflow:hidden;}
@@ -723,6 +723,7 @@ svg.go{width:1.1em;height:1.1em;flex:none;transition:transform .18s ease;}
 .empty .btn{width:auto;margin-top:14px;}
 .spin{margin:48px auto;}
 .ask .gcard .gicon svg{stroke-width:1.8;}
+@supports (height:100dvh){body,#app,.quest{min-height:100dvh;}} /* layar HP: bar alamat tidak memotong halaman */
 </style>
 </head>
 <body>
@@ -732,9 +733,10 @@ svg.go{width:1.1em;height:1.1em;flex:none;transition:transform .18s ease;}
 <script>
 /* 1) KONEKSI KE GOOGLE SHEETS (Apps Script) - isi URL Web App hasil Deploy (lihat Code.gs) */
 const API_URL = "https://script.google.com/macros/s/AKfycbzGATHLJi00wY0MqLXLW6bAIsa2zjUHHq_Ep47MaIn-I4onHUX6qYSldr_Z8nkmPwqvNA/exec";
-const firebaseReady = API_URL.startsWith("https://");
+const apiReady = API_URL.startsWith("https://");
 const TOKA = ["save","submit","foto"];
 const tokKey = (e,n) => "calm_tok|" + e + "|" + String(n).trim().toUpperCase();
+const newTok = () => { try{ if(crypto.randomUUID) return crypto.randomUUID(); }catch(x){} return Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join(""); };
 const getTok = (e,n) => { try{ return localStorage.getItem(tokKey(e,n)) || ""; }catch(x){ return ""; } };
 const setTok = (e,n,t) => { try{ localStorage.setItem(tokKey(e,n), t); }catch(x){} };
 /* Sesi guru bertahan saat halaman dimuat ulang (sessionStorage: hilang bila tab ditutup). Server menganggap token berlaku 6 jam. */
@@ -752,6 +754,7 @@ const CACHE_KEY = {
   recap:     d => "recap|" + d.examId
 };
 const CACHE_BUST = ["createExam","updateExam","setActive","extendTime","unlock"];
+const TTL = {recap:20000, listExams:120000}, ttlOf = a => TTL[a] || CACHE_TTL; // rekap cepat basi saat ujian berlangsung
 const apiCache = new Map(), apiInflight = new Map();
 const cacheClear = () => { apiCache.clear(); apiInflight.clear(); };
 const cacheAge = k => { const h = apiCache.get(k); return h ? Date.now()-h.t : Infinity; };
@@ -759,8 +762,8 @@ async function api(action, data={}, tries=4, opts={}){
   const kf = CACHE_KEY[action], key = kf ? kf(data) : null;
   if(key){
     const h = apiCache.get(key);
-    if(h && !opts.fresh && Date.now()-h.t < CACHE_TTL) return h.v;
-    if(h && (opts.fresh || Date.now()-h.t >= CACHE_TTL)) apiCache.delete(key);
+    if(h && !opts.fresh && Date.now()-h.t < ttlOf(action)) return h.v;
+    if(h && (opts.fresh || Date.now()-h.t >= ttlOf(action))) apiCache.delete(key);
     if(apiInflight.has(key) && !opts.fresh) return apiInflight.get(key);
     const p = apiNet(action, data, tries).then(j=>{
       if(j && j.ok) apiCache.set(key,{t:Date.now(), v:j});
@@ -872,11 +875,6 @@ function fireConfetti(){
     else { ctx.clearRect(0,0,canvas.width,canvas.height); canvas.remove(); }
   }
   tick();
-}
-function genCode(){
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let c=""; for(let i=0;i<6;i++) c += chars[Math.floor(Math.random()*chars.length)];
-  return c;
 }
 const safeImg = u => /^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+|https:\/\/[^\s"'<>]+)$/.test(String(u||"")) ? String(u) : "";
 const jid = s => String(s??"").replace(/[^\w-]/g,""); // id aman dipakai di atribut onclick
@@ -1130,7 +1128,7 @@ function viewHome(){
     <div class="eyebrow">Ujian Berbasis Komputer</div>
     <button class="gate siswa" onclick="nav('studentJoin')">${ART.roket}<span><b>Mulai Petualangan</b><small>Masuk sebagai Siswa dengan kode ujian dari guru</small></span>${GO}</button>
     <button class="gate guru" onclick="openTeacher()">${ART.kendali}<span><b>Pusat Kendali</b><small>Masuk sebagai Guru untuk mengelola ujian dan hasil</small></span>${GO}</button>
-    ${!firebaseReady ? `<p class="q-warn">API_URL belum diisi. Lihat petunjuk di Code.gs.</p>` : ""}
+    ${!apiReady ? `<p class="q-warn">API_URL belum diisi. Lihat petunjuk di Code.gs.</p>` : ""}
     <div class="feat"><div>${IC.teori}Misi Teori</div><div>${IC.praktik}Misi Praktik</div><div>${IC.nilai}Skor Otomatis</div></div>
     ${homeFAQ()}`);
 }
@@ -1197,8 +1195,8 @@ async function teacherLogin(){
    6) VIEW: TEACHER DASHBOARD
    ============================================================ */
 async function loadExamList(fresh){
-  if(!firebaseReady) return;
-  const cached = !fresh && cacheAge("list") < CACHE_TTL;
+  if(!apiReady) return;
+  const cached = !fresh && cacheAge("list") < ttlOf("listExams");
   state.examErr = false;
   if(!cached && !state.examList.length){ state.examLoading = true; if(state.view==="teacherDash") render(); }
   const r = await api("listExams",{token:state.token},4,{fresh:!!fresh});
@@ -1264,7 +1262,7 @@ function toggleExamActive(examId, isActive){
 }
 async function setExamActive(examId, isActive){
   const newActive = !isActive;
-  if(!firebaseReady) return toast("API_URL belum diisi");
+  if(!apiReady) return toast("API_URL belum diisi");
   try{
     const r = await api("setActive",{token:state.token,examId,active:newActive}); if(!r.ok) throw new Error(r.error);
     const item = state.examList.find(e=>e.id===examId);
@@ -1283,7 +1281,7 @@ function startNewExam(){
 }
 /* Edit ujian yang sudah dibuat: soal & kunci dimuat dari server ke pembuat soal yang sama. */
 async function startEditExam(examId){
-  if(!firebaseReady) return toast("API_URL belum diisi");
+  if(!apiReady) return toast("API_URL belum diisi");
   toast("Memuat soal…",1500);
   const r = await api("getExamEdit",{token:state.token, examId});
   if(!r || !r.ok) return toast((r && r.error) || "Gagal memuat ujian untuk diedit",3800);
@@ -1608,7 +1606,7 @@ function _downloadSimWorkbook(meta, qs){
 }
 function exportSimDraft(){ downloadSimWorkbook(state.examDraft, state.examDraft.questions); }
 async function exportSimExam(examId){
-  if(!firebaseReady) return toast("API_URL belum diisi");
+  if(!apiReady) return toast("API_URL belum diisi");
   toast("Menyiapkan file…", 1500);
   const r = await api("exportExam",{token:state.token,examId});
   if(!r || !r.ok) return toast((r && r.error) || "Gagal mengekspor", 3800);
@@ -1690,7 +1688,7 @@ async function saveExam(){
     if(q.type==="urut" && String(q.items||"").split("\n").filter(x=>x.trim()).length<2) return badQ(i,"isi minimal 2 item urutan");
     if(q.type==="hitung" && !isFinite(readNum(q.jawab))) return badQ(i,"jawaban harus berupa angka");
   }
-  if(!firebaseReady) return toast("API_URL belum diisi");
+  if(!apiReady) return toast("API_URL belum diisi");
   savingExam = true;
   try{
     const exam = {title:d.title,periode:d.periode||"UTS",kelas:d.kelas,jurusan:d.jurusan,prodi:d.prodi,duration:d.duration,questions:d.questions.map(toServerQ)};
@@ -1895,10 +1893,10 @@ async function findExam(){
   if(joining) return;
   const code = document.getElementById("joinCode").value.trim().toUpperCase();
   if(!code) return toast("Masukkan kode ujian");
-  if(!firebaseReady) return toast("API_URL belum diisi");
+  if(!apiReady) return toast("API_URL belum diisi");
   joinBusy(true);
   try{
-    const r = await api("getExam",{code});
+    const r = await api("getExam",{code, v:3});
     if(state.view !== "studentJoin") return; // siswa sudah menekan kembali
     if(!r.ok) return toast(r.error||"Kode ujian tidak ditemukan",3200);
     await warp();
@@ -1952,7 +1950,7 @@ function nowLabel(){
    ============================================================ */
 let camStream = null;
 function proceedToPhoto(){
-  const nama = document.getElementById("s_nama").value.trim().toUpperCase();
+  const nama = document.getElementById("s_nama").value.trim().replace(/\s+/g," ").toUpperCase();
   const gender = document.getElementById("s_gender").value;
   const tempatLahir = document.getElementById("s_tempatlahir").value.trim();
   const tglLahir = document.getElementById("s_tgllahir").value;
@@ -1990,7 +1988,7 @@ function viewStudentPhoto(){
       ${!state.capturedPhoto ? `
         <button class="btn btn-primary" onclick="capturePhoto()">${I.camera} Ambil Foto</button>
         <div style="height:8px"></div>
-        <button class="btn btn-outline btn-sm" onclick="skipPhoto()">Lewati (kamera tidak tersedia)</button>
+        <button class="btn btn-outline btn-sm" id="btnSkipPhoto" style="display:none" onclick="skipPhoto()">Lewati (kamera tidak tersedia)</button>
       ` : `
         <div class="grid2">
           <button class="btn btn-outline" onclick="retakePhoto()">↺ Ambil Ulang</button>
@@ -2011,6 +2009,7 @@ async function initCamera(){
     console.error(e);
     const st = document.getElementById("camStatus");
     if(st) st.textContent = "⚠ Kamera tidak dapat diakses (izin ditolak atau tidak tersedia). Anda bisa melewati langkah ini.";
+    const sk = document.getElementById("btnSkipPhoto"); if(sk) sk.style.display = "inline-flex";
   }
 }
 function stopCamera(){
@@ -2116,7 +2115,8 @@ async function beginExam(){
 async function _beginExam(){
   const pi = {...state.pendingStudentInfo}, foto = state.capturedPhoto || null, ex = state.currentExam;
   enterFullscreen(); // harus dipanggil langsung dari ketukan tombol
-  const r = await api("start",{examId:ex.id, info:pi, v:2, tok:getTok(ex.id,pi.nama)});
+  const myTok = getTok(ex.id,pi.nama) || newTok(); setTok(ex.id,pi.nama,myTok); // token dibuat di perangkat: bila permintaan start diulang (timeout), server mengenali perangkat yang sama
+  const r = await api("start",{examId:ex.id, info:pi, v:2, tok:myTok});
   if(!r.ok && r.locked){ exitFullscreen(); state.studentInfo = pi; state.vlog = []; return nav("locked",{lockSent:true, lockedAt:null}); }
   if(!r.ok){
     exitFullscreen(); toast(r.error||"Gagal memulai ujian", r.busy?8000:3500);
@@ -2125,8 +2125,7 @@ async function _beginExam(){
     if(state.resuming){ state.resuming = false; return nav("home"); }
     return nav("studentInfo");
   }
-  if(foto) api("foto",{examId:ex.id, nama:pi.nama, foto});
-  state.currentExam = {...ex, questions: ex.questions ? r.order.map(i=>ex.questions[i]) : r.questions}; // setelah muat ulang halaman, soal diambil dari server
+  state.currentExam = {...ex, questions: r.questions}; // soal hanya dikirim server setelah ujian dimulai
   state.resuming = false; saveResume(ex, pi, r.endAt);
   state.studentInfo = {...pi, foto};
   state.answers = r.answers||{}; state.flagged = {}; state.vlog = r.vlog||[]; state.round = r.round||0;
@@ -2140,6 +2139,7 @@ async function _beginExam(){
   }catch(e){}
   state.violations = state.vlog.length;
   state.tok = r.tok || ""; if(state.tok) setTok(ex.id, pi.nama, state.tok);
+  if(foto) sendFoto(ex.id, pi.nama, foto, state.tok);
   state.nlog = []; state.nudges = 0; state.fast = 0; state.qT = Date.now(); state.essayNudged = {};
   state.qIndex = 0;
   state.timerEnd = r.endAt - (r.now - Date.now()); // waktu mengikuti jam server
@@ -2148,6 +2148,10 @@ async function _beginExam(){
   try{ history.pushState({calmExam:1},"",location.href); }catch(e){} // cegah tombol kembali HP keluar dari ujian
   if(state.violations) showWarning(state.violations, "Ada pelanggaran yang tercatat sebelumnya");
 }
+function sendFoto(examId, nama, foto, tok, n=0){ // foto dikirim setelah token sesi diketahui; diulang bila gagal
+  api("foto",{examId, nama, foto, tok},2).then(r=>{ if(!(r && r.ok) && !(r && r.badToken) && n<3) setTimeout(()=>sendFoto(examId,nama,foto,tok,n+1), 6000*(n+1)); });
+}
+function bumpResume(endAt){ try{ const o = JSON.parse(localStorage.getItem(RESUME_KEY)||"null"); if(o && +endAt){ o.endAt = +endAt; localStorage.setItem(RESUME_KEY, JSON.stringify(o)); } }catch(e){} }
 let autosaveT = null;
 const ansStore = (id,nama) => `calm_ans|${id}|${nama}|${state.round||0}`;
 function persistAnswers(){
@@ -2162,9 +2166,10 @@ function startAutosave(){
     if(state.view!=="exam" || state.submitting) return;
     api("save",{examId:state.currentExam.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[]},1).then(r=>{
       if(r && r.badToken) return tokenLost();
+      if(r && r.closed && state.view==="exam" && !state.submitting) return submitExam(); // sesi sudah ditutup server
       if(r && r.ok && r.endAt && r.now){ // guru menambah waktu: samakan timer dengan server
         const t = r.endAt - (r.now - Date.now());
-        if(Math.abs(t - state.timerEnd) > 2000) state.timerEnd = t;
+        if(Math.abs(t - state.timerEnd) > 2000){ state.timerEnd = t; bumpResume(r.endAt); }
       }
     });
   }, 40000 + Math.random()*10000);
@@ -2459,7 +2464,7 @@ async function sendLocked(){
   await api("save",data,2); // catat dulu pelanggaran di server
   const r = await api("submit",data);
   if(r.ok){ state.lockSent = true; if(state.view==="locked") render(); }
-  else if(!r.badToken) setTimeout(sendLocked, 5000);
+  else if(!r.badToken) setTimeout(sendLocked, Math.min(30000, 5000*(state.lockTry=(state.lockTry||0)+1)));
 }
 function viewLocked(){
   const s = state.studentInfo||{}, ex = state.currentExam||{};
@@ -2475,11 +2480,32 @@ function viewLocked(){
   </div></main>`;
 }
 
+async function syncTimer(){ // true bila guru menambah waktu sehingga timer masih berjalan
+  state.syncAt = Date.now();
+  if(state.view!=="exam" || state.submitting) return false;
+  const r = await api("save",{examId:state.currentExam.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[]},1);
+  if(r && r.badToken){ tokenLost(); return false; }
+  if(r && r.ok && r.endAt && r.now){
+    const t = r.endAt - (r.now - Date.now());
+    if(Math.abs(t - state.timerEnd) > 2000){ state.timerEnd = t; bumpResume(r.endAt); }
+    return state.timerEnd > Date.now();
+  }
+  return false;
+}
+async function expireExam(){ // tanyakan ke server dulu: guru mungkin baru menambah waktu
+  if(state.submitting || state.expiring) return;
+  state.expiring = true;
+  try{
+    if(await syncTimer()){ toast("Waktu ujian ditambah oleh guru"); startTimer(); return; }
+  }finally{ state.expiring = false; }
+  document.body.classList.remove("time-critical"); toast("Waktu habis, ujian dikumpulkan otomatis"); submitExam();
+}
 function startTimer(){
   clearInterval(state.timerInterval);
   state.timerInterval = setInterval(()=>{
     const left = state.timerEnd - Date.now();
-    if(left<=0){ clearInterval(state.timerInterval); document.body.classList.remove("time-critical"); toast("Waktu habis, ujian dikumpulkan otomatis"); submitExam(); return; }
+    if(left<=0){ clearInterval(state.timerInterval); expireExam(); return; }
+    if(left<=90000 && Date.now()-(state.syncAt||0)>15000) syncTimer(); // menjelang habis: cek tambahan waktu dari guru lebih sering
     const el = document.getElementById("timerDisplay");
     if(el){
       const m = Math.floor(left/60000), s = Math.floor((left%60000)/1000);
@@ -2679,12 +2705,12 @@ async function submitExam(){
   document.body.classList.remove("time-critical");
   const ex = state.currentExam;
   const r = await api("submit",{examId:ex.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[]});
-  if(!r.ok){ if(r.badToken) return tokenLost(); state.submitting = false; toast(r.error||"Gagal mengirim, mencoba lagi...",3000); setTimeout(submitExam,5000); return; }
+  if(!r.ok){ if(r.badToken) return tokenLost(); state.submitting = false; toast(r.error||"Gagal mengirim, mencoba lagi...",3000); setTimeout(submitExam, Math.min(20000, 3000*(state.subTry=(state.subTry||0)+1)) + Math.random()*2000); return; }
   clearInterval(autosaveT); clearInterval(ansT); exitFullscreen(); clearResume(); clearAnsBackup();
   if(r.locked){ state.submitting = false; return nav("locked",{lockSent:true, lockedAt:new Date()}); }
   const score = r.score, correct = r.correct, totalPG = r.total, totalEsai = r.totalEsai;
   state.submitting = false;
-  nav("studentResult", {finalScore:score, finalCorrect:correct, finalTotal:totalPG, finalEsai:totalEsai, quoteText:randomQuote(), showQuoteModal:true});
+  nav("studentResult", {finalScore:score, finalCorrect:correct, finalTotal:totalPG, finalEsai:totalEsai, finalPraktik:r.nilaiPraktik, finalJml:r.jmlPraktik||0, quoteText:randomQuote(), showQuoteModal:true});
   if(score >= 70) setTimeout(fireConfetti, 150);
 }
 function loadLogo(){
@@ -2779,7 +2805,7 @@ async function downloadResultCard(){
   y = cy + r + 70;
   ctx.fillStyle = "#0b3d91";
   ctx.font = "700 24px 'Plus Jakarta Sans', sans-serif";
-  ctx.fillText(`Benar ${correct} dari ${total} soal`, W/2, y);
+  ctx.fillText(total ? `Benar ${correct} dari ${total} soal` + (state.finalJml ? ` · Praktik ${state.finalPraktik}` : "") : `Nilai simulasi praktik: ${state.finalPraktik ?? score}`, W/2, y);
 
   y += 55;
   const labelW = ctx.measureText(label).width + 60;
@@ -2823,7 +2849,7 @@ function viewStudentResult(){
     <p>Ujian selesai, ${esc(state.studentInfo.nama)}!</p>
     <div class="result-score">${state.finalScore}</div>
     <span class="pill gold">${label}</span>
-    <p class="muted" style="margin-top:10px">Benar ${state.finalCorrect} dari ${state.finalTotal} soal pilihan ganda</p>
+    <p class="muted" style="margin-top:10px">${state.finalTotal ? `Benar ${state.finalCorrect} dari ${state.finalTotal} soal pilihan ganda` : ""}${state.finalTotal && state.finalJml ? " · " : ""}${state.finalJml ? `Nilai simulasi praktik: ${state.finalPraktik}` : ""}</p>
     ${state.finalEsai>0 ? `<p class="muted" style="margin-top:-8px">+ ${state.finalEsai} soal esai (menunggu penilaian guru)</p>` : ""}
     ${violations>0 ? `<p style="color:var(--danger);font-size:12px;font-weight:600">⚠ Terdeteksi ${violations}x keluar dari halaman ujian, tercatat untuk guru</p>` : ""}
     <button class="btn btn-gold" onclick="downloadResultCard()">⬇ Unduh Hasil Ujian</button>
@@ -2967,10 +2993,10 @@ window.addEventListener("popstate", ()=>{
 });
 (function restoreTeacher(){ // setelah dimuat ulang: kembali ke dashboard bila sesi guru masih berlaku
   const t = loadGuruTok();
-  if(t && firebaseReady){ state.token = t; state.view = "teacherDash"; render(); loadExamList(); setTimeout(offerDraft, 500); }
+  if(t && apiReady){ state.token = t; state.view = "teacherDash"; render(); loadExamList(); setTimeout(offerDraft, 500); }
   else{
     const rs = loadResume(); // siswa yang tidak sengaja memuat ulang saat ujian berlangsung
-    if(rs && firebaseReady){ state.currentExam = rs.ex; state.pendingStudentInfo = rs.pi; state.capturedPhoto = null; state.resuming = true; state.view = "resume"; }
+    if(rs && apiReady){ state.currentExam = rs.ex; state.pendingStudentInfo = rs.pi; state.capturedPhoto = null; state.resuming = true; state.view = "resume"; }
     render();
   }
   netBar();
