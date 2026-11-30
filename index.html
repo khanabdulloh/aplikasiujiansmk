@@ -1914,14 +1914,46 @@ function startFromTatib(){
   if(!c || !c.checked) return toast("Centang persetujuan tata tertib terlebih dahulu");
   beginExam(); // dipanggil langsung dari ketukan tombol agar layar penuh diizinkan
 }
+/* Lanjut otomatis setelah halaman tidak sengaja dimuat ulang: data peserta & info ujian disimpan di perangkat; soal & jawaban diambil dari server (start mengembalikan sesi yang sama). */
+const RESUME_KEY = "calm_resume";
+function saveResume(ex, pi, endAt){
+  try{ localStorage.setItem(RESUME_KEY, JSON.stringify({endAt:+endAt||0, pi, ex:{id:ex.id, code:ex.code, title:ex.title, periode:ex.periode, kelas:ex.kelas, jurusan:ex.jurusan, prodi:ex.prodi, duration:ex.duration}})); }catch(e){}
+}
+function clearResume(){ try{ localStorage.removeItem(RESUME_KEY); }catch(e){} }
+function loadResume(){
+  try{
+    const o = JSON.parse(localStorage.getItem(RESUME_KEY)||"null");
+    if(!o || !o.pi || !o.pi.nama || !o.ex || !/^e[0-9a-f]{7}$/.test(String(o.ex.id))) return null;
+    if(!o.endAt || Date.now() > o.endAt + 10*60000) { clearResume(); return null; } // waktu ujian sudah lewat
+    return o;
+  }catch(e){ return null; }
+}
+function viewResume(){
+  const ex = state.currentExam || {}, s = state.pendingStudentInfo || {};
+  return `${topbar("Lanjutkan Ujian", null)}
+  <div class="container fadein center"><div class="card">
+    <div class="hero-icon">${I.clock}</div>
+    <h2>${esc(ex.title||"Ujian")}</h2>
+    <p>${esc(s.nama||"")}, halaman ujian sempat dimuat ulang. Jawaban Anda yang sudah tersimpan akan dipulihkan. Waktu ujian tetap berjalan.</p>
+    <button class="btn btn-success" onclick="beginExam()">Lanjutkan Ujian →</button>
+    <div style="height:10px"></div>
+    <button class="btn btn-outline btn-sm" onclick="clearResume();state.resuming=false;nav('home')">Bukan saya / keluar</button>
+  </div></div>`;
+}
 async function beginExam(){
   const pi = {...state.pendingStudentInfo}, foto = state.capturedPhoto || null, ex = state.currentExam;
   enterFullscreen(); // harus dipanggil langsung dari ketukan tombol
   const r = await api("start",{examId:ex.id, info:pi, v:2, tok:getTok(ex.id,pi.nama)});
   if(!r.ok && r.locked){ exitFullscreen(); state.studentInfo = pi; state.vlog = []; return nav("locked",{lockSent:true, lockedAt:null}); }
-  if(!r.ok){ exitFullscreen(); toast(r.error||"Gagal memulai ujian", r.busy?8000:3500); return nav("studentInfo"); }
+  if(!r.ok){
+    exitFullscreen(); toast(r.error||"Gagal memulai ujian", r.busy?8000:3500);
+    if(!r.busy && !/jaringan|Koneksi|sibuk|padat/i.test(String(r.error||""))) clearResume(); // ujian sudah selesai/tidak valid: jangan tawarkan lanjut lagi
+    if(state.resuming){ state.resuming = false; return nav("home"); }
+    return nav("studentInfo");
+  }
   if(foto) api("foto",{examId:ex.id, nama:pi.nama, foto});
-  state.currentExam = {...ex, questions:r.order.map(i=>ex.questions[i])};
+  state.currentExam = {...ex, questions: ex.questions ? r.order.map(i=>ex.questions[i]) : r.questions}; // setelah muat ulang halaman, soal diambil dari server
+  state.resuming = false; saveResume(ex, pi, r.endAt);
   state.studentInfo = {...pi, foto};
   state.answers = r.answers||{}; state.flagged = {}; state.vlog = r.vlog||[]; state.round = r.round||0;
   try{ // cadangan di perangkat, bila catatan terakhir belum sempat sampai ke server
@@ -2380,7 +2412,7 @@ async function submitExam(){
   const ex = state.currentExam;
   const r = await api("submit",{examId:ex.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[]});
   if(!r.ok){ if(r.badToken) return tokenLost(); state.submitting = false; toast(r.error||"Gagal mengirim, mencoba lagi...",3000); setTimeout(submitExam,5000); return; }
-  clearInterval(autosaveT); exitFullscreen();
+  clearInterval(autosaveT); exitFullscreen(); clearResume();
   if(r.locked){ state.submitting = false; return nav("locked",{lockSent:true, lockedAt:new Date()}); }
   const score = r.score, correct = r.correct, totalPG = r.total, totalEsai = r.totalEsai;
   state.submitting = false;
@@ -2547,7 +2579,7 @@ function render(){
     home: viewHome, teacherLogin: viewTeacherLogin, teacherDash: viewTeacherDash,
     buildExam: viewBuildExam, buildTeori: viewBuildTeori, buildSim: viewBuildSim, examCreated: viewExamCreated, recap: viewRecap,
     studentJoin: viewStudentJoin, studentInfo: viewStudentInfo, studentPhoto: viewStudentPhoto, exam: viewExam,
-    studentTatib: viewStudentTatib, studentResult: viewStudentResult, locked: viewLocked
+    studentTatib: viewStudentTatib, studentResult: viewStudentResult, locked: viewLocked, resume: viewResume
   };
   document.body.dataset.view = state.view;
   const sameView = app.dataset.v === state.view; app.dataset.v = state.view;
@@ -2564,7 +2596,11 @@ function render(){
 (function restoreTeacher(){ // setelah dimuat ulang: kembali ke dashboard bila sesi guru masih berlaku
   const t = loadGuruTok();
   if(t && firebaseReady){ state.token = t; state.view = "teacherDash"; render(); loadExamList(); }
-  else render();
+  else{
+    const rs = loadResume(); // siswa yang tidak sengaja memuat ulang saat ujian berlangsung
+    if(rs && firebaseReady){ state.currentExam = rs.ex; state.pendingStudentInfo = rs.pi; state.capturedPhoto = null; state.resuming = true; state.view = "resume"; }
+    render();
+  }
 })();
 </script>
 </body>
