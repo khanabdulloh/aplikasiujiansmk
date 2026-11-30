@@ -469,6 +469,9 @@ body.exam-guard .exam-wrap input,body.exam-guard .exam-wrap textarea{-webkit-use
 .guard.care .gcard h2{font-family:'Cormorant Garamond','Chakra Petch',serif;font-size:25px;}
 .lockscreen{--tone:#c62828;min-height:100vh;display:flex;padding:24px 16px;background:radial-gradient(70% 45% at 50% 0,rgba(198,40,40,.35),transparent 70%),linear-gradient(#0c1330,#050817);}
 .lockscreen .strikes{margin-bottom:16px;}
+.gwarn{margin:0 0 14px;padding:11px 13px;border-radius:12px;background:#fdeaea;border:1px solid #f0b4b4;color:#b42318;font-size:12.5px;font-weight:800;line-height:1.55;text-align:center;}
+.gwarn.big{font-size:14px;padding:14px;background:#c62828;border-color:#c62828;color:#fff;animation:pulseTimer 1.2s infinite;}
+.lockscreen.heavy h1{color:#c62828;}
 .gloglist{text-align:left;font-size:12px;line-height:1.6;color:#4a5573;margin:0 0 14px;padding-left:20px;}
 .gstatus{font-size:12.5px;font-weight:600;padding:10px;border-radius:10px;background:#fff6dc;color:#7a5600;}
 .gstatus.ok{background:#e7f6ee;color:#0b6b49;}
@@ -2063,6 +2066,7 @@ function viewStudentTatib(){
         <li>Dilarang membuka aplikasi/tab lain, mencontek, atau bekerja sama dengan peserta lain selama ujian berlangsung.</li>
         <li>Dilarang keluar tab, membuka aplikasi lain termasuk <b>aplikasi AI</b>, membagi layar, keluar dari layar penuh, memuat ulang halaman, atau menempelkan teks.</li>
         <li>Sistem memberi <b>2 peringatan</b>. Pada pelanggaran <b>ke-3, ujian dikunci</b> dan Anda harus melapor kepada guru.</li>
+        <li style="color:var(--danger)"><b>ATURAN KETAT:</b> meninggalkan tab/aplikasi ujian <b>lebih dari 10 detik</b> langsung membuat akun ujian Anda <b>DIKUNCI SEKETIKA</b>, tanpa peringatan lagi. Hanya guru yang dapat membukanya.</li>
         <li>Bila jawaban terlihat <b>asal-asalan atau terlalu tergesa</b>, sistem memberi <b>pengingat</b>. Pengingat ini tidak mengunci ujian dan tidak mengurangi nilai, tetapi tercatat agar guru dapat mendampingi Anda.</li>
         <li>Ujian berjalan dalam <b>layar penuh</b> dan waktu mulai berjalan begitu Anda menekan tombol Mulai Ujian.</li>
         <li>Sebelum mulai, aktifkan mode <b>Jangan Ganggu</b>, tutup aplikasi lain, dan pastikan daya baterai cukup.</li>
@@ -2145,7 +2149,7 @@ async function _beginExam(){
   state.violations = state.vlog.length;
   state.tok = r.tok || ""; if(state.tok) setTok(ex.id, pi.nama, state.tok);
   if(foto) sendFoto(ex.id, pi.nama, foto, state.tok);
-  state.nlog = []; state.nudges = 0; state.fast = 0; state.qT = Date.now(); state.essayNudged = {};
+  state.lockReason = null; state.lockSec = 0; state.nlog = []; state.nudges = 0; state.fast = 0; state.qT = Date.now(); state.essayNudged = {};
   state.qIndex = 0;
   state.timerEnd = r.endAt - (r.now - Date.now()); // waktu mengikuti jam server
   if(state.violations >= MAX_LANGGAR) return lockExam();
@@ -2262,6 +2266,7 @@ function showWarning(n, reason){
     <div class="gicon">${SHIELD.warn}</div><span class="gtag">${w.tag}</span>
     <h2 id="gTitle">${w.title}</h2><p id="gText">${w.text}</p>
     <dl><div><dt>Terdeteksi</dt><dd>${esc(reason)}</dd></div><div><dt>Waktu</dt><dd>${new Date().toLocaleTimeString("id-ID")}</dd></div></dl>
+    <div class="gwarn">DILARANG meninggalkan halaman ujian lebih dari ${ABSEN_MAX} detik. Jika terulang, akun ujian Anda LANGSUNG DIKUNCI.</div>
     ${strikes(n)}<small>Pelanggaran ${n} dari ${MAX_LANGGAR} · tercatat untuk guru · waktu ujian tetap berjalan</small>
     <button class="gbtn" disabled></button></div>`);
   const b = el.querySelector(".gbtn"); let s = w.wait;
@@ -2338,7 +2343,8 @@ function tokenLost(){
 }
 
 /* ---------- Deteksi ---------- */
-const guard = {on:false, last:0, readyAt:0, away:false, blurT:null, sizeT:null, wasFull:false, base:null};
+const ABSEN_MAX = 10; // batas maksimal (detik) meninggalkan halaman ujian; lebih dari ini akun langsung dikunci
+const guard = {on:false, last:0, readyAt:0, away:false, awayAt:0, awayT:null, blurT:null, sizeT:null, wasFull:false, base:null};
 const vlogStore = () => `calm_vlog|${state.currentExam.id}|${state.studentInfo.nama}|${state.round||0}`;
 function saveNow(){
   return api("save",{examId:state.currentExam.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[]},2);
@@ -2363,16 +2369,45 @@ function updateStrikeChip(){
   const c = document.getElementById("strikeChip");
   if(c){ c.textContent = strikeLabel(); c.className = "strike-chip" + (state.violations ? " hot" : ""); }
 }
+/* Batas 10 detik: dihitung dari saat siswa meninggalkan halaman. Ada dua pemeriksaan:
+   (1) pewaktu yang menembak tepat di detik ke-10 bila halaman masih ditinggalkan,
+   (2) pengecekan selisih waktu saat siswa kembali (jaga-jaga bila pewaktu dibekukan peramban/HP). */
+function beginAway(t0){
+  if(!guard.on || state.view!=="exam" || state.submitting || Date.now() < guard.readyAt || guard.awayAt) return;
+  guard.awayAt = t0 || Date.now();
+  clearTimeout(guard.awayT);
+  const sisa = Math.max(0, ABSEN_MAX*1000 - (Date.now() - guard.awayAt));
+  guard.awayT = setTimeout(()=>{ if(guard.awayAt) lockForAbsence(Math.round((Date.now()-guard.awayAt)/1000)); }, sisa + 150);
+}
+function endAway(){
+  if(!guard.awayAt) return;
+  const ms = Date.now() - guard.awayAt;
+  if(ms > ABSEN_MAX*1000) return lockForAbsence(Math.round(ms/1000));
+  clearTimeout(guard.awayT); guard.awayAt = 0;
+}
+function lockForAbsence(sec){
+  if(!guard.on || state.view!=="exam" || state.submitting) return;
+  clearTimeout(guard.awayT); guard.awayAt = 0;
+  const jam = new Date().toLocaleTimeString("id-ID");
+  state.vlog = state.vlog || [];
+  state.vlog.push(jam + " PELANGGARAN BERAT: meninggalkan halaman ujian selama " + sec + " detik (batas " + ABSEN_MAX + " detik), akun dikunci langsung");
+  while(state.vlog.length < MAX_LANGGAR) state.vlog.push(jam + " Dihitung sebagai pelanggaran berat (kunci langsung)"); // agar server & pemuatan ulang ikut mengenali status terkunci
+  state.violations = state.vlog.length;
+  try{ localStorage.setItem(vlogStore(), JSON.stringify(state.vlog)); }catch(e){}
+  state.lockReason = "absen"; state.lockSec = sec;
+  lockExam();
+}
 function handleVisibilityChange(){
-  if(document.hidden) markViolation("Keluar dari halaman ujian (pindah tab atau aplikasi)", true);
-  else guard.away = false;
+  if(document.hidden){ beginAway(); markViolation("Keluar dari halaman ujian (pindah tab atau aplikasi)", true); }
+  else{ guard.away = false; endAway(); }
 }
 function handleWindowBlur(){
   clearTimeout(guard.blurT);
+  const t0 = Date.now();
   // jeda singkat: abaikan kedipan fokus sesaat
-  guard.blurT = setTimeout(()=>{ if(!document.hasFocus()) markViolation("Membuka jendela atau aplikasi lain di atas halaman ujian", true); }, 900);
+  guard.blurT = setTimeout(()=>{ if(!document.hasFocus()){ beginAway(t0); markViolation("Membuka jendela atau aplikasi lain di atas halaman ujian", true); } }, 900);
 }
-function handleWindowFocus(){ clearTimeout(guard.blurT); guard.away = false; }
+function handleWindowFocus(){ clearTimeout(guard.blurT); guard.away = false; if(!document.hidden) endAway(); }
 const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 function enterFullscreen(){
   const el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen;
@@ -2451,7 +2486,7 @@ function attachAntiCheat(){
   document.body.classList.add("exam-guard");
 }
 function detachAntiCheat(){
-  guard.on = false; clearTimeout(guard.blurT); clearTimeout(guard.sizeT); clearInterval(guard.splitT);
+  guard.on = false; clearTimeout(guard.blurT); clearTimeout(guard.sizeT); clearTimeout(guard.awayT); guard.awayAt = 0; clearInterval(guard.splitT);
   GUARD_EVENTS.forEach(([t,n,f])=>t.removeEventListener(n,f,t!==window));
   document.body.classList.remove("exam-guard");
 }
@@ -2473,9 +2508,14 @@ async function sendLocked(){
 }
 function viewLocked(){
   const s = state.studentInfo||{}, ex = state.currentExam||{};
-  return `<main class="lockscreen"><div class="gcard">
-    <div class="gicon">${SHIELD.lock}</div><span class="gtag">Peringatan Ketiga</span>
-    <h1>Ujian Anda Dikunci</h1><p>${LOCK_TEXT}</p>
+  const berat = (state.vlog||[]).find(v=>/PELANGGARAN BERAT: meninggalkan halaman ujian selama (\d+) detik/.test(v)); // tetap dikenali setelah halaman dimuat ulang
+  const heavy = state.lockReason === "absen" || !!berat;
+  if(berat && !state.lockSec) state.lockSec = +(berat.match(/selama (\d+) detik/)||[])[1] || ABSEN_MAX;
+  return `<main class="lockscreen${heavy?" heavy":""}"><div class="gcard">
+    <div class="gicon">${SHIELD.lock}</div><span class="gtag">${heavy?"Pelanggaran Berat":"Peringatan Ketiga"}</span>
+    <h1>${heavy?"AKUN UJIAN ANDA DIKUNCI":"Ujian Anda Dikunci"}</h1>
+    ${heavy ? `<div class="gwarn big">PERINGATAN KERAS: Anda meninggalkan halaman ujian selama ${state.lockSec||ABSEN_MAX} detik, melewati batas ${ABSEN_MAX} detik.</div>
+    <p>Sesuai tata tertib, akun ujian Anda <b>dikunci seketika tanpa peringatan lanjutan</b>. Jawaban terakhir dikirim apa adanya, pelanggaran ini <b>dilaporkan kepada guru</b>, dan Anda <b>tidak dapat melanjutkan ujian</b>. Segera menghadap guru Anda. Hanya guru yang dapat membuka kunci ini.</p>` : `<p>${LOCK_TEXT}</p>`}
     ${strikes(MAX_LANGGAR)}
     <dl><div><dt>Nama</dt><dd>${esc(s.nama||"-")}</dd></div><div><dt>Kelas</dt><dd>${esc(s.kelas||"-")}</dd></div>
       <div><dt>Ujian</dt><dd>${esc(ex.title||"-")}</dd></div>${state.lockedAt?`<div><dt>Dikunci pada</dt><dd>${state.lockedAt.toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short"})}</dd></div>`:""}</dl>
