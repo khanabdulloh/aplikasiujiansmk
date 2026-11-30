@@ -737,7 +737,7 @@ svg.go{width:1.1em;height:1.1em;flex:none;transition:transform .18s ease;}
 /* 1) KONEKSI KE GOOGLE SHEETS (Apps Script) - isi URL Web App hasil Deploy (lihat Code.gs) */
 const API_URL = "https://script.google.com/macros/s/AKfycbzGATHLJi00wY0MqLXLW6bAIsa2zjUHHq_Ep47MaIn-I4onHUX6qYSldr_Z8nkmPwqvNA/exec";
 const apiReady = API_URL.startsWith("https://");
-const TOKA = ["save","submit","foto"];
+const TOKA = ["save","submit","foto","away"];
 const tokKey = (e,n) => "calm_tok|" + e + "|" + String(n).trim().toUpperCase();
 const newTok = () => { try{ if(crypto.randomUUID) return crypto.randomUUID(); }catch(x){} return Array.from({length:32},()=>Math.floor(Math.random()*16).toString(16)).join(""); };
 const getTok = (e,n) => { try{ return localStorage.getItem(tokKey(e,n)) || ""; }catch(x){ return ""; } };
@@ -787,7 +787,7 @@ async function apiNet(action, data={}, tries=4){
       const to = ctl ? setTimeout(()=>ctl.abort(), (action==="submit"||action==="start") ? 45000 : 30000) : 0; // koneksi menggantung tidak boleh membuat layar macet
       let j;
       try{
-        const res = await fetch(API_URL,{method:"POST",keepalive:action==="save" && body.length<60000,headers:{"Content-Type":"text/plain;charset=utf-8"},body,signal:ctl?ctl.signal:undefined});
+        const res = await fetch(API_URL,{method:"POST",keepalive:(action==="save"||action==="away") && body.length<60000,headers:{"Content-Type":"text/plain;charset=utf-8"},body,signal:ctl?ctl.signal:undefined});
         j = await res.json();
       }finally{ clearTimeout(to); }
       if(j && j.retry && i<tries-1){ await new Promise(r=>setTimeout(r,1500*(i+1)+Math.random()*1500)); continue; } // server padat, belum ada yang tersimpan
@@ -2126,7 +2126,7 @@ async function _beginExam(){
   enterFullscreen(); // harus dipanggil langsung dari ketukan tombol
   const myTok = getTok(ex.id,pi.nama) || newTok(); setTok(ex.id,pi.nama,myTok); // token dibuat di perangkat: bila permintaan start diulang (timeout), server mengenali perangkat yang sama
   const r = await api("start",{examId:ex.id, info:pi, v:2, tok:myTok});
-  if(!r.ok && r.locked){ exitFullscreen(); state.studentInfo = pi; state.vlog = []; return nav("locked",{lockSent:true, lockedAt:null}); }
+  if(!r.ok && r.locked){ exitFullscreen(); state.studentInfo = pi; state.vlog = r.vlog || []; return nav("locked",{lockSent:true, lockedAt:null}); }
   if(!r.ok){
     exitFullscreen(); toast(r.error||"Gagal memulai ujian", r.busy?8000:3500);
     apiCache.delete("exam|"+String(ex.code||"").trim().toUpperCase()); // data kode ujian di cache tidak lagi dipercaya
@@ -2173,7 +2173,7 @@ function startAutosave(){
   clearInterval(autosaveT); clearInterval(ansT); ansT = setInterval(persistAnswers, 4000);
   autosaveT = setInterval(()=>{
     if(state.view!=="exam" || state.submitting) return;
-    api("save",{examId:state.currentExam.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[]},1).then(r=>{
+    api("save",{examId:state.currentExam.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[], away:!!guard.awayAt},1).then(r=>{
       if(r && r.badToken) return tokenLost();
       if(r && r.closed && state.view==="exam" && !state.submitting) return submitExam(); // sesi sudah ditutup server
       if(r && r.ok && r.endAt && r.now){ // guru menambah waktu: samakan timer dengan server
@@ -2347,7 +2347,7 @@ const ABSEN_MAX = 10; // batas maksimal (detik) meninggalkan halaman ujian; lebi
 const guard = {on:false, last:0, readyAt:0, away:false, awayAt:0, awayT:null, blurT:null, sizeT:null, wasFull:false, base:null};
 const vlogStore = () => `calm_vlog|${state.currentExam.id}|${state.studentInfo.nama}|${state.round||0}`;
 function saveNow(){
-  return api("save",{examId:state.currentExam.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[]},2);
+  return api("save",{examId:state.currentExam.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[], away:!!guard.awayAt},2);
 }
 function markViolation(reason, isLeaving){
   const now = Date.now();
@@ -2375,6 +2375,7 @@ function updateStrikeChip(){
 function beginAway(t0){
   if(!guard.on || state.view!=="exam" || state.submitting || Date.now() < guard.readyAt || guard.awayAt) return;
   guard.awayAt = t0 || Date.now();
+  sendAway("out");
   clearTimeout(guard.awayT);
   const sisa = Math.max(0, ABSEN_MAX*1000 - (Date.now() - guard.awayAt));
   guard.awayT = setTimeout(()=>{ if(guard.awayAt) lockForAbsence(Math.round((Date.now()-guard.awayAt)/1000)); }, sisa + 150);
@@ -2384,6 +2385,10 @@ function endAway(){
   const ms = Date.now() - guard.awayAt;
   if(ms > ABSEN_MAX*1000) return lockForAbsence(Math.round(ms/1000));
   clearTimeout(guard.awayT); guard.awayAt = 0;
+  sendAway("in");
+}
+function sendAway(st){ // penanda ke server agar server ikut menghitung lamanya pergi (tahan walau halaman ditutup)
+  try{ api("away",{examId:state.currentExam.id, nama:state.studentInfo.nama, state:st}, st==="out" ? 2 : 3); }catch(e){}
 }
 function lockForAbsence(sec){
   if(!guard.on || state.view!=="exam" || state.submitting) return;
@@ -2500,7 +2505,7 @@ function lockExam(){
   sendLocked();
 }
 async function sendLocked(){
-  const data = {examId:state.currentExam.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[]};
+  const data = {examId:state.currentExam.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[], away:false};
   await api("save",data,2); // catat dulu pelanggaran di server
   const r = await api("submit",data);
   if(r.ok){ state.lockSent = true; if(state.view==="locked") render(); }
@@ -2528,7 +2533,7 @@ function viewLocked(){
 async function syncTimer(){ // true bila guru menambah waktu sehingga timer masih berjalan
   state.syncAt = Date.now();
   if(state.view!=="exam" || state.submitting) return false;
-  const r = await api("save",{examId:state.currentExam.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[]},1);
+  const r = await api("save",{examId:state.currentExam.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[], away:!!guard.awayAt},1);
   if(r && r.badToken){ tokenLost(); return false; }
   if(r && r.ok && r.endAt && r.now){
     const t = r.endAt - (r.now - Date.now());
