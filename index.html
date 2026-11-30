@@ -871,7 +871,7 @@ const SAMPLES = {
     ["Hitung Titik Impas (BEP)", {type:"hitung", soal:"Biaya tetap Rp3.000.000, harga jual Rp25.000 per unit, dan biaya variabel Rp15.000 per unit. Berapa unit titik impasnya?", jawab:"300", toleransi:0.1, satuan:"unit"}]
   ]
 };
-function addSample(k){ state.examDraft.questions.push({...SAMPLES[state.examDraft.jurusan][k][1]}); render(); afterAdd(); toast("Contoh ditambahkan, silakan sesuaikan"); }
+function addSample(k){ if(structLocked()) return; state.examDraft.questions.push({...SAMPLES[state.examDraft.jurusan][k][1]}); render(); afterAdd(); toast("Contoh ditambahkan, silakan sesuaikan"); }
 
 /* Jawaban & soal simulasi: i = nomor soal, atau "p" untuk pratinjau guru */
 const simQ = i => i==="p" ? state.preview.q : state.currentExam.questions[i];
@@ -1159,6 +1159,8 @@ function viewTeacherDash(){
             </div>
           </div>
           <div class="acts">
+            <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();startEditExam('${ex.id}')">✎ Edit Soal &amp; Pengaturan</button>
+            <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();addTime('${ex.id}')">⏱ Tambah Waktu</button>
             ${hasSim ? `<button class="btn btn-outline btn-sm" onclick="event.stopPropagation();exportSimExam('${ex.id}')">⬇ Ekspor Soal Simulasi</button>` : ""}
             <button class="btn btn-sm ${isActive?'btn-danger':'btn-success'}" onclick="event.stopPropagation();toggleExamActive('${ex.id}',${isActive})">${isActive?'Nonaktifkan Ujian':'✓ Aktifkan Kembali'}</button>
           </div>
@@ -1187,6 +1189,42 @@ function startNewExam(){
   state.examDraft = { title:"", periode:"UTS", jurusan:"", kelas:"", prodi:"", duration:30, questions:[] };
   nav("buildExam");
 }
+/* Edit ujian yang sudah dibuat: soal & kunci dimuat dari server ke pembuat soal yang sama. */
+async function startEditExam(examId){
+  if(!firebaseReady) return toast("API_URL belum diisi");
+  toast("Memuat soal…",1500);
+  const r = await api("getExamEdit",{token:state.token, examId});
+  if(!r || !r.ok) return toast((r && r.error) || "Gagal memuat ujian untuk diedit",3800);
+  const e = r.exam || {};
+  const qs = (r.questions||[]).map(q=>{
+    if(q.type==="pg"){
+      const o = q.options||{};
+      if(o.A==="Benar" && o.B==="Salah" && !o.C && !o.D) return {type:"bs", soal:q.soal, benar:q.correct!=="B"};
+      return {type:"pg", soal:q.soal, options:{A:"",B:"",C:"",D:"",...o}, correct:q.correct||"A"};
+    }
+    if(q.type==="esai") return {type:"esai", soal:q.soal, kunci:q.kunci||""};
+    if(q.type==="cli") return {type:"cli", soal:q.soal, prompt:q.prompt||"[admin@MikroTik] >", kunci:q.kunci||""};
+    if(q.type==="urut") return {type:"urut", soal:q.soal, items:q.items||""};
+    return {type:"hitung", soal:q.soal, jawab:String(q.jawab ?? ""), toleransi:q.toleransi, satuan:q.satuan||""};
+  });
+  state.examDraft = {editId:examId, sessions:r.sessions||0, title:e.title||"", periode:e.periode||"UTS", jurusan:e.jurusan||"", kelas:e.kelas||"", prodi:e.prodi||"", duration:+e.duration||30, questions:qs};
+  nav("buildExam"); window.scrollTo(0,0);
+}
+/* Susunan soal dikunci bila sudah ada siswa yang memulai (jawaban & urutan acak mereka terikat nomor soal). */
+function structLocked(){
+  const d = state.examDraft;
+  if(d && d.editId && d.sessions>0){ toast(`Sudah ada ${d.sessions} siswa yang memulai: soal tidak bisa ditambah atau dihapus. Isi soal dan kunci masih bisa diperbaiki.`,5000); return true; }
+  return false;
+}
+async function addTime(examId){
+  const v = prompt("Tambah waktu berapa menit?\n\nBerlaku untuk semua siswa yang belum mengumpulkan ujian ini (timer mereka menyesuaikan dalam ±1 menit). Untuk mengubah durasi siswa yang belum mulai, gunakan Edit Soal & Pengaturan.", "10");
+  if(v===null) return;
+  const m = Math.round(+v);
+  if(!(m>=1 && m<=180)) return toast("Isi angka 1 sampai 180 menit");
+  const r = await api("extendTime",{token:state.token, examId, minutes:m});
+  if(!r || !r.ok) return toast((r && r.error) || "Gagal menambah waktu, coba lagi",3800);
+  toast(r.n ? `+${m} menit untuk ${r.n} siswa yang belum mengumpulkan` : "Tidak ada siswa yang sedang mengerjakan", 4500);
+}
 
 /* ============================================================
    7) VIEW: BUILD EXAM (buat / tambah soal)
@@ -1205,7 +1243,8 @@ function wizGo(v){
   nav(v); window.scrollTo(0,0);
 }
 function cancelBuild(){
-  if(state.examDraft.questions.length && !confirm("Batalkan pembuatan ujian? Soal yang sudah dibuat akan hilang.")) return;
+  const eg = !!state.examDraft.editId;
+  if(state.examDraft.questions.length && !confirm(eg ? "Batalkan perubahan? Ujian tetap seperti sebelum diedit." : "Batalkan pembuatan ujian? Soal yang sudah dibuat akan hilang.")) return;
   nav("teacherDash");
 }
 function wizSteps(cur){
@@ -1216,6 +1255,7 @@ function wizSteps(cur){
 }
 const wizNav = (left,right) => `<div class="wiz-nav">${left}${right}</div>`;
 const removeQuestion = i => {
+  if(structLocked()) return;
   const q = state.examDraft.questions[i];
   if(q && String(q.soal||"").trim() && !confirm("Hapus soal ini?")) return;
   state.examDraft.questions.splice(i,1); render();
@@ -1223,6 +1263,7 @@ const removeQuestion = i => {
 function setTF(i,v){ state.examDraft.questions[i].benar = v; const y = window.scrollY; render(); window.scrollTo(0,y); }
 function afterAdd(){ setTimeout(()=>{ const l = document.querySelectorAll(".qbuild"); if(l.length) l[l.length-1].scrollIntoView({behavior:"smooth",block:"center"}); },60); }
 function addManualQuestion(type){
+  if(structLocked()) return;
   const d = state.examDraft;
   if(SIM[type]){ d.questions.push(newSim(type)); render(); return afterAdd(); }
   if(type === "bs"){
@@ -1239,9 +1280,10 @@ function addManualQuestion(type){
 function viewBuildExam(){ // Langkah 1: informasi ujian
   const d = state.examDraft;
   return `
-  ${topbar("Buat Ujian", "cancelBuild()", "guru")}
+  ${topbar(d.editId ? "Edit Ujian" : "Buat Ujian", "cancelBuild()", "guru")}
   <div class="container fadein">
     ${wizSteps("buildExam")}
+    ${d.editId ? `<div class="card" style="border-left:4px solid var(--gold)"><b>Mode edit.</b> <span class="muted">${d.sessions>0 ? `Sudah ada ${d.sessions} siswa yang memulai ujian ini, jadi soal tidak bisa ditambah/dihapus dan jenis soal tidak bisa diubah. Isi soal, pilihan, dan kunci jawaban masih bisa diperbaiki, tetapi nilai siswa yang sudah mengumpulkan tidak dihitung ulang. Perubahan durasi hanya berlaku untuk siswa yang belum mulai; untuk siswa yang sedang mengerjakan gunakan tombol Tambah Waktu.` : `Belum ada siswa yang memulai, jadi semua bagian ujian bebas diubah. Kode ujian tetap sama.`}</span></div>` : ""}
     <div class="card">
       <h2 style="margin-bottom:2px">Informasi Ujian</h2>
       <p class="muted" style="margin-bottom:16px">Isi data umum ujian. Soal dibuat pada dua langkah berikutnya.</p>
@@ -1377,7 +1419,7 @@ function viewBuildSim(){ // Langkah 3: Bagian B - Simulasi
       <div><b>${d.duration||0}</b><span>Menit</span></div>
     </div>
     ${wizNav(`<button type="button" class="btn btn-outline ghost" onclick="wizGo('buildTeori')">← Bagian A</button>`,
-             `<button type="button" class="btn btn-success" onclick="saveExam()">${I.save} Simpan &amp; Buat Kode Ujian</button>`)}
+             `<button type="button" class="btn btn-success" onclick="saveExam()">${I.save} ${d.editId ? "Simpan Perubahan" : "Simpan &amp; Buat Kode Ujian"}</button>`)}
   </div>`;
 }
 
@@ -1473,6 +1515,7 @@ async function exportSimExam(examId){
 function importExcel(evt, scope){ // scope: "teori" (PG/Esai) atau "sim" (CLI/Urut/Hitung)
   const input = evt.target, file = input.files[0];
   if(!file) return;
+  if(structLocked()){ input.value = ""; return; }
   if(typeof XLSX === "undefined"){ input.value = ""; return toast("Library Excel belum termuat, periksa koneksi internet"); }
   const reader = new FileReader();
   reader.onload = (e)=>{
@@ -1547,7 +1590,15 @@ async function saveExam(){
   if(!firebaseReady) return toast("API_URL belum diisi");
   savingExam = true;
   try{
-    const r = await api("createExam",{token:state.token,exam:{title:d.title,periode:d.periode||"UTS",kelas:d.kelas,jurusan:d.jurusan,prodi:d.prodi,duration:d.duration,questions:d.questions.map(toServerQ)}});
+    const exam = {title:d.title,periode:d.periode||"UTS",kelas:d.kelas,jurusan:d.jurusan,prodi:d.prodi,duration:d.duration,questions:d.questions.map(toServerQ)};
+    if(d.editId){
+      const u = await api("updateExam",{token:state.token, examId:d.editId, exam});
+      if(!u.ok) return toast(u.error||"Gagal menyimpan perubahan",5000);
+      toast("Perubahan ujian disimpan", 3000);
+      nav("teacherDash"); loadExamList();
+      return;
+    }
+    const r = await api("createExam",{token:state.token,exam});
     if(!r.ok) return toast(r.error||"Gagal menyimpan ujian",3500);
     toast("Ujian berhasil dibuat!");
     nav("examCreated",{createdExam:{id:r.id, code:r.code, title:d.title}});
@@ -1612,6 +1663,8 @@ function viewRecap(){
         <div class="stat"><b>${min}</b><span>Terendah</span></div>
       </div>
       <div class="acts">
+        <button class="btn btn-outline btn-sm" onclick="startEditExam('${ex.id}')">✎ Edit Soal &amp; Pengaturan</button>
+        <button class="btn btn-outline btn-sm" onclick="addTime('${ex.id}')">⏱ Tambah Waktu</button>
         ${(ex.questions||[]).some(isSim) ? `<button class="btn btn-outline btn-sm" onclick="exportSimExam('${ex.id}')">⬇ Ekspor Soal Simulasi</button>` : ""}
         <button class="btn btn-sm ${ex.active!==false?'btn-danger':'btn-success'}" onclick="toggleExamActive('${ex.id}',${ex.active!==false})">${ex.active!==false?'Nonaktifkan Ujian Ini':'✓ Aktifkan Kembali'}</button>
       </div>
@@ -1974,7 +2027,13 @@ function startAutosave(){
   clearInterval(autosaveT);
   autosaveT = setInterval(()=>{
     if(state.view!=="exam" || state.submitting) return;
-    api("save",{examId:state.currentExam.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[]},1).then(r=>{ if(r && r.badToken) tokenLost(); });
+    api("save",{examId:state.currentExam.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[]},1).then(r=>{
+      if(r && r.badToken) return tokenLost();
+      if(r && r.ok && r.endAt && r.now){ // guru menambah waktu: samakan timer dengan server
+        const t = r.endAt - (r.now - Date.now());
+        if(Math.abs(t - state.timerEnd) > 2000) state.timerEnd = t;
+      }
+    });
   }, 40000 + Math.random()*10000);
 }
 
@@ -2334,7 +2393,7 @@ const FAQ_GURU = [
   {q:"Bagaimana cara membuka kunci ujian siswa?", a:"Buka Rekap Hasil, cari siswa berstatus Dikunci, periksa catatan pelanggarannya, lalu klik \"Buka kunci\". Siswa masuk lagi dengan kode dan nama yang sama. Sisa waktu saat dikunci dikembalikan (minimal 5 menit). Ujian harus dalam keadaan aktif."},
   {q:"Bagaimana cara membuat ujian baru?", a:"Di Dashboard Guru, klik \"+ Buat Ujian Baru\", ikuti tiga langkah: (1) Info Ujian: judul, periode, kelas, jurusan, durasi; (2) Bagian A Teori: soal pilihan ganda, benar/salah, dan esai; (3) Bagian B Simulasi: soal CLI, urutan, atau hitungan. Soal bisa dibuat manual atau diimpor dari Excel pada setiap bagian."},
   {q:"Bagaimana cara mengimpor soal dari Excel?", a:"Unduh template Excel di halaman Buat Ujian, isi sesuai kolom yang tersedia (Soal, PilihanA-D, JawabanBenar), lalu unggah kembali file tersebut."},
-  {q:"Kenapa saya tidak bisa mengedit atau menghapus ujian dari aplikasi?", a:"Ini sengaja dikunci demi keamanan data — supaya soal dan nilai siswa tidak bisa diubah sembarangan. Untuk hapus, hapus barisnya langsung di Google Sheet."},
+  {q:"Bagaimana cara mengedit soal atau mengatur ulang waktu ujian?", a:"Di Dashboard Guru atau Rekap Hasil, klik \"Edit Soal & Pengaturan\" untuk mengubah judul, durasi, soal, dan kunci. Bila belum ada siswa yang memulai, semuanya bebas diubah. Bila sudah ada, soal tidak bisa ditambah/dihapus atau diganti jenisnya, tetapi isi dan kunci boleh diperbaiki (nilai yang sudah masuk tidak dihitung ulang). Klik \"Tambah Waktu\" untuk menambah menit bagi siswa yang sedang mengerjakan; timer mereka menyesuaikan dalam sekitar satu menit. Menghapus ujian tetap dilakukan langsung di Google Sheet."},
   {q:"Bagaimana cara melihat rekap nilai siswa?", a:"Klik salah satu ujian di Dashboard Guru untuk membuka halaman Rekap Hasil, lengkap dengan filter kelas/jurusan dan tombol export ke Excel."},
   {q:"Kode ujian saya hilang, bagaimana cara melihatnya lagi?", a:"Kode ujian selalu ditampilkan sebagai pill di samping judul ujian pada daftar Dashboard Guru."},
   {q:"Apakah aman jika kata sandi guru diketahui orang lain?", a:"Segera ganti TEACHER_PW di Script Properties Apps Script (kata sandi guru tidak lagi ada di file HTML)."},
