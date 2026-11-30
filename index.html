@@ -2552,6 +2552,10 @@ async function sendLocked(){
   const data = {examId:state.currentExam.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[], away:false};
   await api("save",data,2); // catat dulu pelanggaran di server
   const r = await api("submit",data);
+  if(r.ok && !r.locked && r.score!==undefined){ // server sudah menerima ujian ini sebelumnya (balasannya tidak sampai): tampilkan hasil, bukan layar kunci
+    clearResume(); clearAnsBackup(); state.submitting = false;
+    return showResult(r);
+  }
   if(r.ok){ state.lockSent = true; if(state.view==="locked") render(); }
   else if(!r.badToken) setTimeout(sendLocked, Math.min(30000, 5000*(state.lockTry=(state.lockTry||0)+1)));
 }
@@ -2810,8 +2814,11 @@ async function submitExam(){
   }
   clearInterval(autosaveT); clearInterval(ansT); exitFullscreen(); clearResume(); clearAnsBackup();
   if(r.locked){ state.submitting = false; return nav("locked",{lockSent:true, lockedAt:new Date()}); }
-  const score = r.score, correct = r.correct, totalPG = r.total, totalEsai = r.totalEsai;
   state.submitting = false;
+  showResult(r);
+}
+function showResult(r){
+  const score = r.score, correct = r.correct, totalPG = r.total, totalEsai = r.totalEsai;
   nav("studentResult", {finalScore:score, finalCorrect:correct, finalTotal:totalPG, finalEsai:totalEsai, finalPraktik:r.nilaiPraktik, finalJml:r.jmlPraktik||0, quoteText:randomQuote(), showQuoteModal:true});
   if(score >= 70) setTimeout(fireConfetti, 150);
 }
