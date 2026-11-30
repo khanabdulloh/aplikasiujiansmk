@@ -758,6 +758,7 @@ const CACHE_KEY = {
 };
 const CACHE_BUST = ["createExam","updateExam","setActive","extendTime","unlock"];
 const TTL = {recap:20000, listExams:120000}, ttlOf = a => TTL[a] || CACHE_TTL; // rekap cepat basi saat ujian berlangsung
+const NO_RESEND = ["createExam","extendTime"]; // bukan idempoten: bila jawaban server hilang, mengirim ulang bisa membuat ujian ganda / menambah waktu dua kali
 const apiCache = new Map(), apiInflight = new Map();
 const cacheClear = () => { apiCache.clear(); apiInflight.clear(); };
 const cacheAge = k => { const h = apiCache.get(k); return h ? Date.now()-h.t : Infinity; };
@@ -797,6 +798,7 @@ async function apiNet(action, data={}, tries=4){
       if(j && !j.ok && j.detail) j.error = (j.error||"") + " [" + j.detail + "]";
       return j;
     }catch(e){
+      if(NO_RESEND.includes(action)){ cacheClear(); return {ok:false,error:"Koneksi bermasalah dan hasilnya belum pasti. Periksa dashboard (tekan Segarkan) atau Google Sheet sebelum mengulang."}; }
       if(i===tries-1) return {ok:false,error:"Koneksi bermasalah, coba lagi"};
       await new Promise(r=>setTimeout(r,800*(i+1)+Math.random()*1200));
     }
@@ -1557,6 +1559,7 @@ function _downloadTemplateSim(){ // template soal simulasi
 
 /* ---------- Ekspor soal simulasi (CLI / Urutan / Hitungan) ---------- */
 const SIM_TIPE = {cli:"CLI", urut:"Urut", hitung:"Hitung"};
+const tolVal = x => { const t = parseFloat(String(x ?? "").replace(",",".")); return isFinite(t) && t>=0 ? t : 1; }; // 0 = jawaban harus tepat; kosong = 1%
 const nlText = x => String(x ?? "").replace(/\r\n?/g,"\n");
 function simSheetRows(qs){
   const rows = [];
@@ -1565,7 +1568,7 @@ function simSheetRows(qs){
     const r = {No:i+1, Bagian:"B", Tipe:SIM_TIPE[q.type], Soal:nlText(q.soal), Prompt:"", KunciJawaban:"", Toleransi:"", Satuan:""};
     if(q.type==="cli"){ r.Prompt = q.prompt||""; r.KunciJawaban = nlText(q.kunci); }
     else if(q.type==="urut"){ r.KunciJawaban = nlText(q.items); }
-    else { const n = readNum(q.jawab); r.KunciJawaban = isFinite(n) ? n : String(q.jawab ?? ""); r.Toleransi = parseFloat(q.toleransi) || 1; r.Satuan = q.satuan||""; }
+    else { const n = readNum(q.jawab); r.KunciJawaban = isFinite(n) ? n : String(q.jawab ?? ""); r.Toleransi = tolVal(q.toleransi); r.Satuan = q.satuan||""; }
     rows.push(r);
   });
   return rows;
@@ -1639,7 +1642,7 @@ function _importExcel(evt, scope){ // scope: "teori" (PG/Esai) atau "sim" (CLI/U
         if((scope==="sim") !== isSimRow){ skippedOther++; return; }
         if(isCli) out.push({type:"cli", soal:String(soal), prompt:nl(r.Prompt)||"[admin@MikroTik] >", kunci:nl(r.KunciJawaban)});
         else if(isUrut) out.push({type:"urut", soal:String(soal), items:nl(r.KunciJawaban)});
-        else if(isHitung) out.push({type:"hitung", soal:String(soal), jawab:String(r.KunciJawaban ?? "").trim(), toleransi:parseFloat(r.Toleransi)||1, satuan:String(r.Satuan ?? "")});
+        else if(isHitung) out.push({type:"hitung", soal:String(soal), jawab:String(r.KunciJawaban ?? "").trim(), toleransi:tolVal(r.Toleransi), satuan:String(r.Satuan ?? "")});
         else if(tp==="bs" || tp==="tf" || tp.startsWith("benar") || tp.startsWith("truefalse")){
           const v = String(r.JawabanBenar ?? r.jawabanBenar ?? "").trim().toLowerCase();
           out.push({type:"bs", soal:String(soal), benar:["benar","b","true","ya","betul","1"].includes(v)});
@@ -1978,7 +1981,7 @@ function proceedToPhoto(){
     ttl: `${tempatLahir}, ${tglLahirLabel}`,
     waktuUjian
   };
-  state.capturedPhoto = null;
+  state.capturedPhoto = null; state.needFoto = false;
   nav("studentPhoto");
 }
 function viewStudentPhoto(){
@@ -1986,7 +1989,7 @@ function viewStudentPhoto(){
   ${topbar("Verifikasi Wajah", "backFromPhoto()", "siswa")}
   <div class="container fadein center">
     <div class="card">
-      <p style="margin-bottom:14px">Ambil foto wajah Anda dengan jelas sebagai verifikasi identitas peserta ujian.</p>
+      <p style="margin-bottom:14px">Ambil foto wajah Anda dengan jelas sebagai verifikasi identitas peserta ujian. <b>Foto wajib</b>, ujian tidak dapat ${state.needFoto?"dilanjutkan":"dimulai"} tanpa foto.</p>
       <div class="camera-box">
         <video id="camVideo" autoplay playsinline muted style="display:${state.capturedPhoto?'none':'block'}"></video>
         ${state.capturedPhoto ? `<img id="camPreview" alt="Foto verifikasi Anda" src="${state.capturedPhoto}">` : ""}
@@ -1996,34 +1999,64 @@ function viewStudentPhoto(){
       ${!state.capturedPhoto ? `
         <button class="btn btn-primary" onclick="capturePhoto()">${I.camera} Ambil Foto</button>
         <div style="height:8px"></div>
-        <button class="btn btn-outline btn-sm" id="btnSkipPhoto" style="display:none" onclick="skipPhoto()">Lewati (kamera tidak tersedia)</button>
+        <button class="btn btn-outline btn-sm" id="btnRetryCam" style="display:none" onclick="initCamera()">↻ Coba Nyalakan Kamera Lagi</button>
       ` : `
         <div class="grid2">
           <button class="btn btn-outline" onclick="retakePhoto()">↺ Ambil Ulang</button>
-          <button class="btn btn-success" onclick="toTatib()">Lanjut ke Tata Tertib →</button>
+          ${state.needFoto
+            ? `<button class="btn btn-success" id="btnMulai" onclick="beginExam()">Lanjutkan Ujian →</button>`
+            : `<button class="btn btn-success" onclick="toTatib()">Lanjut ke Tata Tertib →</button>`}
         </div>
       `}
     </div>
   </div>`;
 }
+let camSeq = 0;
+const CAM_HELP = {
+  NotAllowedError: "Izin kamera ditolak. Ketuk ikon gembok di bilah alamat, izinkan Kamera, lalu coba lagi.",
+  NotFoundError: "Kamera tidak ditemukan pada perangkat ini. Gunakan perangkat lain yang memiliki kamera, atau lapor kepada guru.",
+  NotReadableError: "Kamera sedang dipakai aplikasi lain. Tutup aplikasi tersebut, lalu coba lagi.",
+  NotSupportedError: "Peramban ini tidak mendukung kamera. Buka tautan ujian langsung di Chrome atau Safari."
+};
+function camUI(msg, failed){
+  const st = document.getElementById("camStatus"), rt = document.getElementById("btnRetryCam");
+  if(st) st.textContent = msg;
+  if(rt) rt.style.display = failed ? "inline-flex" : "none";
+}
+const camLive = () => !!camStream && camStream.getTracks().some(t=>t.readyState==="live");
 async function initCamera(){
+  const my = ++camSeq; // hanya permintaan terakhir yang boleh memakai kamera
+  const current = () => my===camSeq && state.view==="studentPhoto" && !state.capturedPhoto;
+  if(!current()) return;
+  camUI("Memuat kamera...", false);
   try{
-    camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}, audio:false});
+    if(!camLive()){ // gambar ulang halaman (mis. membuka Bantuan) memakai kamera yang sudah menyala
+      stopCamera();
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw {name:"NotSupportedError"};
+      const stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}, audio:false});
+      if(!current()){ stream.getTracks().forEach(t=>t.stop()); return; } // siswa sudah pindah halaman: kamera jangan tertinggal menyala
+      camStream = stream;
+      stream.getTracks().forEach(t=>{ t.onended = ()=>{ if(camStream===stream && state.view==="studentPhoto" && !state.capturedPhoto){ stopCamera(); camUI("⚠ Kamera terputus. Coba nyalakan lagi.", true); } }; });
+    }
     const video = document.getElementById("camVideo");
-    if(video) video.srcObject = camStream;
-    const st = document.getElementById("camStatus");
-    if(st) st.textContent = "Posisikan wajah di tengah bingkai, lalu ambil foto.";
+    if(video){ video.srcObject = camStream; const p = video.play(); if(p && p.catch) p.catch(()=>{}); }
+    camUI("Posisikan wajah di tengah bingkai, lalu ambil foto.", false);
   }catch(e){
     console.error(e);
-    const st = document.getElementById("camStatus");
-    if(st) st.textContent = "⚠ Kamera tidak dapat diakses (izin ditolak atau tidak tersedia). Anda bisa melewati langkah ini.";
-    const sk = document.getElementById("btnSkipPhoto"); if(sk) sk.style.display = "inline-flex";
+    if(current()) camUI("⚠ " + (CAM_HELP[e && e.name] || "Kamera tidak dapat diakses. Periksa izin kamera, lalu coba lagi.") + " Foto wajib untuk mengikuti ujian.", true);
   }
 }
 function stopCamera(){
   if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream = null; }
 }
-function backFromPhoto(){ stopCamera(); nav("studentInfo"); }
+function backFromPhoto(){ stopCamera(); nav(state.needFoto ? "resume" : "studentInfo"); }
+/* Menolak gambar gelap total / polos (kamera tertutup atau belum menampilkan gambar). Ambang sengaja rendah agar ruangan redup tetap diterima. Bukan pendeteksi wajah. */
+function frameKosong(ctx, size){
+  const d = ctx.getImageData(0,0,size,size).data; let n = 0, sum = 0, sq = 0;
+  for(let i=0;i<d.length;i+=64){ const y = 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2]; n++; sum += y; sq += y*y; }
+  const mean = sum/n;
+  return mean < 12 || Math.sqrt(Math.max(0, sq/n - mean*mean)) < 4;
+}
 function capturePhoto(){
   const video = document.getElementById("camVideo");
   if(!video || !video.videoWidth) return toast("Kamera belum siap, coba lagi sebentar");
@@ -2039,17 +2072,22 @@ function capturePhoto(){
   ctx.translate(size,0); ctx.scale(-1,1);
   ctx.drawImage(video, sx, sy, sw, sh, 0, 0, size, size);
   ctx.restore();
-  state.capturedPhoto = canvas.toDataURL("image/jpeg", 0.55);
+  if(frameKosong(ctx, size)) return toast("Gambar terlalu gelap atau polos. Buka penutup kamera, cari tempat terang, lalu ambil lagi.", 3800);
+  let q = 0.55, data = canvas.toDataURL("image/jpeg", q);
+  while(data.length >= 48000 && q > 0.2){ q -= 0.1; data = canvas.toDataURL("image/jpeg", q); } // harus muat dalam satu sel Google Sheets
+  state.capturedPhoto = data;
   stopCamera();
   render();
 }
 function retakePhoto(){ state.capturedPhoto = null; render(); }
-function skipPhoto(){ state.capturedPhoto = null; stopCamera(); toTatib(); }
 
 /* ============================================================
    10c) TATA TERTIB (wajib dicentang sebelum soal muncul)
    ============================================================ */
-function toTatib(){ stopCamera(); nav("studentTatib"); }
+function toTatib(){
+  if(!state.capturedPhoto){ toast("Foto wajah wajib diambil terlebih dahulu"); return nav("studentPhoto"); }
+  stopCamera(); nav("studentTatib");
+}
 function viewStudentTatib(){
   const ex = state.currentExam, s = state.pendingStudentInfo || {};
   return `
@@ -2111,7 +2149,7 @@ function viewResume(){
     <p>${esc(s.nama||"")}, halaman ujian sempat dimuat ulang. Jawaban Anda yang sudah tersimpan akan dipulihkan. Waktu ujian tetap berjalan.</p>
     <button class="btn btn-success" onclick="beginExam()">Lanjutkan Ujian →</button>
     <div style="height:10px"></div>
-    <button class="btn btn-outline btn-sm" onclick="clearResume();state.resuming=false;nav('home')">Bukan saya / keluar</button>
+    <button class="btn btn-outline btn-sm" onclick="clearResume();state.resuming=false;state.needFoto=false;nav('home')">Bukan saya / keluar</button>
   </div></div>`;
 }
 let starting = false;
@@ -2123,19 +2161,25 @@ async function beginExam(){
 }
 async function _beginExam(){
   const pi = {...state.pendingStudentInfo}, foto = state.capturedPhoto || null, ex = state.currentExam;
+  if(!foto && !state.resuming){ toast("Foto wajah wajib diambil terlebih dahulu"); return nav("studentPhoto"); } // saat melanjutkan, server yang memeriksa apakah foto sudah ada
   enterFullscreen(); // harus dipanggil langsung dari ketukan tombol
   const myTok = getTok(ex.id,pi.nama) || newTok(); setTok(ex.id,pi.nama,myTok); // token dibuat di perangkat: bila permintaan start diulang (timeout), server mengenali perangkat yang sama
-  const r = await api("start",{examId:ex.id, info:pi, v:2, tok:myTok});
+  const r = await api("start",{examId:ex.id, info:pi, v:3, tok:myTok, ...(foto?{foto}:{})}); // foto disimpan server bersamaan dengan sesi
   if(!r.ok && r.locked){ exitFullscreen(); state.studentInfo = pi; state.vlog = r.vlog || []; return nav("locked",{lockSent:true, lockedAt:null}); }
+  if(!r.ok && r.needFoto){ // sesi belum punya foto: ambil foto dulu, data lanjut-ujian jangan dihapus
+    exitFullscreen(); state.needFoto = !!state.resuming; state.capturedPhoto = null;
+    toast(r.error||"Foto wajah wajib diambil", 5000);
+    return nav("studentPhoto");
+  }
   if(!r.ok){
     exitFullscreen(); toast(r.error||"Gagal memulai ujian", r.busy?8000:3500);
     apiCache.delete("exam|"+String(ex.code||"").trim().toUpperCase()); // data kode ujian di cache tidak lagi dipercaya
     if(!r.busy && !/jaringan|Koneksi|sibuk|padat/i.test(String(r.error||""))) clearResume(); // ujian sudah selesai/tidak valid: jangan tawarkan lanjut lagi
-    if(state.resuming){ state.resuming = false; return nav("home"); }
+    if(state.resuming){ state.resuming = false; state.needFoto = false; return nav("home"); }
     return nav("studentInfo");
   }
   state.currentExam = {...ex, questions: r.questions}; // soal hanya dikirim server setelah ujian dimulai
-  state.resuming = false; saveResume(ex, pi, r.endAt);
+  state.resuming = false; state.needFoto = false; saveResume(ex, pi, r.endAt);
   state.studentInfo = {...pi, foto};
   state.answers = r.answers||{}; state.flagged = {}; state.vlog = r.vlog||[]; state.round = r.round||0;
   try{ // cadangan jawaban di perangkat (lebih baru daripada simpanan server bila halaman sempat dimuat ulang)
@@ -2148,7 +2192,7 @@ async function _beginExam(){
   }catch(e){}
   state.violations = state.vlog.length;
   state.tok = r.tok || ""; if(state.tok) setTok(ex.id, pi.nama, state.tok);
-  if(foto) sendFoto(ex.id, pi.nama, foto, state.tok);
+  if(foto && !r.fotoOk) sendFoto(ex.id, pi.nama, foto, state.tok); // cadangan bila Code.gs belum diperbarui
   state.lockReason = null; state.lockSec = 0; state.nlog = []; state.nudges = 0; state.fast = 0; state.qT = Date.now(); state.essayNudged = {};
   state.qIndex = 0;
   state.timerEnd = r.endAt - (r.now - Date.now()); // waktu mengikuti jam server
@@ -2498,7 +2542,7 @@ function detachAntiCheat(){
 
 /* ---------- Penguncian ---------- */
 function lockExam(){
-  clearInterval(state.timerInterval); clearInterval(autosaveT); clearInterval(ansT);
+  clearInterval(state.timerInterval); clearInterval(autosaveT); clearInterval(ansT); clearTimeout(state.subT); // pengiriman saat terkunci ditangani sendLocked
   detachAntiCheat(); closeGuard(); exitFullscreen();
   document.body.classList.remove("time-critical");
   nav("locked",{lockedAt:new Date(), lockSent:false, faqOpen:false});
@@ -2749,13 +2793,21 @@ function confirmSubmitAsk(){
 }
 async function submitExam(){
   if(state.submitting) return; // cegah pengiriman ganda (mis. klik dobel / tombol enter berulang)
+  clearTimeout(state.subT); // hanya satu rantai percobaan ulang
   state.submitting = true;
   clearInterval(state.timerInterval);
   detachAntiCheat(); closeGuard();
   document.body.classList.remove("time-critical");
   const ex = state.currentExam;
   const r = await api("submit",{examId:ex.id, nama:state.studentInfo.nama, answers:state.answers, vlog:state.vlog||[]});
-  if(!r.ok){ if(r.badToken) return tokenLost(); state.submitting = false; toast(r.error||"Gagal mengirim, mencoba lagi...",3000); setTimeout(submitExam, Math.min(20000, 3000*(state.subTry=(state.subTry||0)+1)) + Math.random()*2000); return; }
+  if(!r.ok){
+    if(r.badToken) return tokenLost();
+    state.submitting = false; toast(r.error||"Gagal mengirim, mencoba lagi...",3000);
+    // selama waktu masih ada, siswa tetap di halaman ujian: pengawasan & timer wajib aktif lagi
+    if(state.view==="exam" && state.timerEnd > Date.now()){ attachAntiCheat(); startTimer(); }
+    state.subT = setTimeout(submitExam, Math.min(20000, 3000*(state.subTry=(state.subTry||0)+1)) + Math.random()*2000);
+    return;
+  }
   clearInterval(autosaveT); clearInterval(ansT); exitFullscreen(); clearResume(); clearAnsBackup();
   if(r.locked){ state.submitting = false; return nav("locked",{lockSent:true, lockedAt:new Date()}); }
   const score = r.score, correct = r.correct, totalPG = r.total, totalEsai = r.totalEsai;
