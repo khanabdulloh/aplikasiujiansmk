@@ -2145,14 +2145,34 @@ function handleFullscreen(){
   if(isFull()){ guard.wasFull = true; return; }
   if(guard.wasFull){ guard.wasFull = false; markViolation("Keluar dari mode layar penuh", false); }
 }
-const screenNow = () => ({w:document.documentElement.clientWidth, sw:screen.width, o:(screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0});
+const screenNow = () => ({w:document.documentElement.clientWidth, h:document.documentElement.clientHeight, sw:screen.width, o:(screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0});
+const isTouch = () => window.matchMedia("(pointer:coarse)").matches;
 function handleResize(){
   clearTimeout(guard.sizeT);
   guard.sizeT = setTimeout(()=>{
     const n = screenNow(), b = guard.base;
     if(!b || n.o!==b.o || n.sw!==b.sw || n.w>b.w){ guard.base = n; return; } // putar layar / layar membesar
-    if(n.w < b.w*0.75){ guard.base = n; markViolation("Layar dibagi atau jendela diperkecil", false); }
+    if(n.w < b.w*0.75){ guard.base = n; return markViolation("Layar dibagi atau jendela diperkecil", false); }
+    // komputer: jendela diperkecil ke bawah/atas (di HP tinggi berubah karena papan ketik, jadi tidak dipakai)
+    if(!isTouch()){
+      if(n.h > b.h) b.h = n.h;
+      else if(n.h < b.h*0.75){ guard.base = n; markViolation("Layar dibagi atau jendela diperkecil", false); }
+    }
   }, 900);
+}
+/* HP/tablet: split screen & jendela mengambang diperiksa dari luas jendela dibanding luas layar (tidak bergantung ukuran awal, jadi
+   tetap terdeteksi bila split sudah aktif sebelum ujian dimulai). Dilewati saat papan ketik terbuka. Harus terdeteksi 2x berturut-turut. */
+function splitNow(){
+  if(!isTouch()) return false;
+  const ae = document.activeElement;
+  if(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return false;
+  const area = screen.width*screen.height; if(!area) return false;
+  return (window.innerWidth*window.innerHeight)/area < 0.62;
+}
+function checkSplit(){
+  if(!inExam() || document.querySelector(".guard")){ guard.splitN = 0; return; }
+  guard.splitN = splitNow() ? (guard.splitN||0)+1 : 0;
+  if(guard.splitN >= 2){ guard.splitN = 0; markViolation("Layar dibagi (split screen) atau jendela diperkecil", false); }
 }
 const inExam = () => guard.on && state.view==="exam";
 function blockCopy(e){ if(!inExam()) return; e.preventDefault(); toast("Salin, potong, dan menu klik kanan dinonaktifkan selama ujian"); }
@@ -2185,10 +2205,11 @@ function attachAntiCheat(){
   Object.assign(guard,{on:true, last:0, away:false, wasFull:isFull(), base:null, readyAt:Date.now()+2500});
   GUARD_EVENTS.forEach(([t,n,f])=>t.addEventListener(n,f,t!==window));
   setTimeout(()=>{ if(guard.on) guard.base = screenNow(); }, 2500);
+  guard.splitN = 0; clearInterval(guard.splitT); guard.splitT = setInterval(checkSplit, 4000);
   document.body.classList.add("exam-guard");
 }
 function detachAntiCheat(){
-  guard.on = false; clearTimeout(guard.blurT); clearTimeout(guard.sizeT);
+  guard.on = false; clearTimeout(guard.blurT); clearTimeout(guard.sizeT); clearInterval(guard.splitT);
   GUARD_EVENTS.forEach(([t,n,f])=>t.removeEventListener(n,f,t!==window));
   document.body.classList.remove("exam-guard");
 }
