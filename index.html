@@ -756,7 +756,7 @@ const CACHE_KEY = {
   getExam:   d => "exam|" + String(d.code||"").trim().toUpperCase(),
   recap:     d => "recap|" + d.examId
 };
-const CACHE_BUST = ["createExam","updateExam","setActive","extendTime","unlock"];
+const CACHE_BUST = ["deleteExam","createExam","updateExam","setActive","extendTime","unlock"];
 const TTL = {recap:20000, listExams:120000}, ttlOf = a => TTL[a] || CACHE_TTL; // rekap cepat basi saat ujian berlangsung
 const NO_RESEND = ["createExam","extendTime"]; // bukan idempoten: bila jawaban server hilang, mengirim ulang bisa membuat ujian ganda / menambah waktu dua kali
 const apiCache = new Map(), apiInflight = new Map();
@@ -1073,6 +1073,7 @@ const IC = {
 };
 const ico = p => sv(p).replace('<svg ','<svg class="i" ');
 const I = {
+  trash: ico('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>'),
   inbox: ico('<path d="M4 13l3-8h10l3 8v6H4z"/><path d="M4 13h5l1.5 2.5h3L15 13h5"/>'),
   clock: ico('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
   scroll: ico('<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>'),
@@ -1253,6 +1254,7 @@ function viewTeacherDash(){
             <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();addTime('${jid(ex.id)}')">⏱ Tambah Waktu</button>
             ${hasSim ? `<button class="btn btn-outline btn-sm" onclick="event.stopPropagation();exportSimExam('${jid(ex.id)}')">⬇ Ekspor Soal Simulasi</button>` : ""}
             <button class="btn btn-sm ${isActive?'btn-danger':'btn-success'}" onclick="event.stopPropagation();toggleExamActive('${jid(ex.id)}',${isActive})">${isActive?'Nonaktifkan Ujian':'✓ Aktifkan Kembali'}</button>
+            <button class="btn btn-sm btn-danger" style="grid-column:1/-1" onclick="event.stopPropagation();deleteExam('${jid(ex.id)}')">${I.trash} Hapus Ujian</button>
           </div>
         </div>
       `}).join("") + "</div>"
@@ -1279,6 +1281,17 @@ async function setExamActive(examId, isActive){
     console.error(e);
     toast("Gagal mengubah status, coba lagi.");
   }
+}
+function deleteExam(examId){
+  const ex = state.examList.find(e=>e.id===examId); if(!ex) return;
+  ask(`Hapus "${ex.title}" (${ex.code})? Ujian hilang dari dashboard dan kodenya tidak bisa dipakai. Soal dan nilai siswa tetap tersimpan di Google Sheet. Ekspor rekap dulu bila masih diperlukan.`,
+      "Hapus", async ()=>{
+        const r = await api("deleteExam",{token:state.token, examId});
+        if(!r || !r.ok) return toast((r && r.error)==="Permintaan tidak dikenal" ? "Perbarui Code.gs dan deploy versi baru terlebih dahulu" : (r && r.error) || "Gagal menghapus, coba lagi", 4500);
+        state.examList = state.examList.filter(e=>e.id!==examId);
+        toast("Ujian dihapus dari dashboard");
+        if(state.view==="teacherDash") render();
+      }, {title:"Hapus ujian ini?", danger:true});
 }
 function startNewExam(){
   state.examDraft = { title:"", periode:"UTS", jurusan:"", kelas:"", prodi:"", duration:30, questions:[] };
@@ -2690,7 +2703,7 @@ const FAQ_GURU = [
   {q:"Bagaimana cara membuka kunci ujian siswa?", a:"Buka Rekap Hasil, cari siswa berstatus Dikunci, periksa catatan pelanggarannya, lalu klik \"Buka kunci\". Siswa masuk lagi dengan kode dan nama yang sama. Sisa waktu saat dikunci dikembalikan (minimal 5 menit). Ujian harus dalam keadaan aktif."},
   {q:"Bagaimana cara membuat ujian baru?", a:"Di Dashboard Guru, klik \"+ Buat Ujian Baru\", ikuti tiga langkah: (1) Info Ujian: judul, periode, kelas, jurusan, durasi; (2) Bagian A Teori: soal pilihan ganda, benar/salah, dan esai; (3) Bagian B Simulasi: soal CLI, urutan, atau hitungan. Soal bisa dibuat manual atau diimpor dari Excel pada setiap bagian."},
   {q:"Bagaimana cara mengimpor soal dari Excel?", a:"Unduh template Excel di halaman Buat Ujian, isi sesuai kolom yang tersedia (Soal, PilihanA-D, JawabanBenar), lalu unggah kembali file tersebut."},
-  {q:"Bagaimana cara mengedit soal atau mengatur ulang waktu ujian?", a:"Di Dashboard Guru atau Rekap Hasil, klik \"Edit Soal & Pengaturan\" untuk mengubah judul, durasi, soal, dan kunci. Bila belum ada siswa yang memulai, semuanya bebas diubah. Bila sudah ada, soal tidak bisa ditambah/dihapus atau diganti jenisnya, tetapi isi dan kunci boleh diperbaiki (nilai yang sudah masuk tidak dihitung ulang). Klik \"Tambah Waktu\" untuk menambah menit bagi siswa yang sedang mengerjakan; timer mereka menyesuaikan dalam sekitar satu menit. Menghapus ujian tetap dilakukan langsung di Google Sheet."},
+  {q:"Bagaimana cara mengedit soal atau mengatur ulang waktu ujian?", a:"Di Dashboard Guru atau Rekap Hasil, klik \"Edit Soal & Pengaturan\" untuk mengubah judul, durasi, soal, dan kunci. Bila belum ada siswa yang memulai, semuanya bebas diubah. Bila sudah ada, soal tidak bisa ditambah/dihapus atau diganti jenisnya, tetapi isi dan kunci boleh diperbaiki (nilai yang sudah masuk tidak dihitung ulang). Klik \"Tambah Waktu\" untuk menambah menit bagi siswa yang sedang mengerjakan; timer mereka menyesuaikan dalam sekitar satu menit. Untuk menghapus ujian dari dashboard, gunakan tombol \"Hapus Ujian\" (soal dan nilai tetap tersimpan di Google Sheet)."},
   {q:"Bagaimana cara melihat rekap nilai siswa?", a:"Klik salah satu ujian di Dashboard Guru untuk membuka halaman Rekap Hasil, lengkap dengan filter kelas/jurusan dan tombol export ke Excel."},
   {q:"Kode ujian saya hilang, bagaimana cara melihatnya lagi?", a:"Kode ujian selalu ditampilkan sebagai pill di samping judul ujian pada daftar Dashboard Guru."},
   {q:"Apakah aman jika kata sandi guru diketahui orang lain?", a:"Segera ganti TEACHER_PW di Script Properties Apps Script (kata sandi guru tidak lagi ada di file HTML)."},
