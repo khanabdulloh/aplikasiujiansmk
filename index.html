@@ -431,7 +431,20 @@ body.exam-guard .exam-wrap input,body.exam-guard .exam-wrap textarea{-webkit-use
 .level1 .gtag{color:#2b1c00;}
 .gcard h1,.gcard h2{font:700 22px/1.3 'Chakra Petch',sans-serif;margin:13px 0 9px;}
 .gcard p{font-size:14.5px;line-height:1.7;color:#3b4763;margin:0 0 16px;}
-.ask .gcard p{white-space:pre-line;text-align:left;}
+.ask .gcard p{white-space:pre-line;text-align:center;}
+.ask.multi .gcard p{text-align:left;}
+.guard.ask.danger{--tone:var(--danger,#c62828);}
+.ask .gcard{max-width:400px;padding:26px 24px 22px;}
+.ask .gicon{width:60px;height:60px;margin-bottom:12px;box-shadow:0 0 0 7px color-mix(in srgb,var(--tone,#c62828) 6%,#fff);}
+.ask .gicon svg{width:30px;height:30px;}
+.ask .gcard h2{font-size:19px;margin:6px 0 8px;}
+.ask .gcard .grid2{margin-top:6px;}
+.ask .gcard .btn{margin:0;}
+.ask .btn-solid-danger{background:var(--danger,#c62828);color:#fff;border:2px solid var(--danger,#c62828);}
+.ask .btn-solid-danger:hover{filter:brightness(.92);}
+.ask .gcard input.ginput{text-align:center;font-size:20px;font-weight:700;margin:2px 0 6px;letter-spacing:.5px;}
+.ask .gcard .gerr{display:block;min-height:18px;margin-bottom:8px;color:var(--danger,#c62828);font-size:12px;font-weight:600;}
+.ask .gcard .ghint{display:block;margin:0 0 6px;}
 .gcard dl{margin:0 0 16px;border:1px solid var(--border);border-radius:12px;text-align:left;font-size:12.5px;}
 .gcard dl div{display:flex;justify-content:space-between;gap:14px;padding:9px 13px;}
 .gcard dl div+div{border-top:1px solid var(--border);}
@@ -902,7 +915,7 @@ function cliInput(el,i){
 }
 function cliKey(ch,i){
   const el = document.getElementById("cliArea");
-  if(ch==="clear"){ if(el.value) ask("Hapus semua perintah?", "Hapus", ()=>{ const a = document.getElementById("cliArea"); a.value = ""; cliInput(a,i); }); return; }
+  if(ch==="clear"){ if(el.value) ask("Semua perintah yang sudah diketik akan dihapus.", "Hapus", ()=>{ const a = document.getElementById("cliArea"); a.value = ""; cliInput(a,i); }, {title:"Hapus semua perintah?", danger:true}); return; }
   else el.setRangeText(ch, el.selectionStart, el.selectionEnd, "end");
   el.focus(); cliInput(el,i);
 }
@@ -1169,9 +1182,14 @@ function viewTeacherDash(){
     }
   </div>`;
 }
-async function toggleExamActive(examId, isActive){
+function toggleExamActive(examId, isActive){
+  if(!isActive) return setExamActive(examId, false);
+  ask("Kode ujian tidak bisa dipakai siswa lagi untuk memulai ujian. Hasil yang sudah masuk tetap tersimpan dan tetap bisa dilihat di Rekap.",
+      "Nonaktifkan", ()=>setExamActive(examId, true),
+      {title:"Nonaktifkan ujian ini?", danger:true, icon:"power"});
+}
+async function setExamActive(examId, isActive){
   const newActive = !isActive;
-  if(isActive && !confirm("Nonaktifkan ujian ini? Kode ujian tidak bisa dipakai siswa lagi untuk memulai ujian (hasil yang sudah masuk tetap tersimpan dan tetap bisa dilihat di Rekap).")) return;
   if(!firebaseReady) return toast("API_URL belum diisi");
   try{
     const r = await api("setActive",{token:state.token,examId,active:newActive}); if(!r.ok) throw new Error(r.error);
@@ -1216,14 +1234,19 @@ function structLocked(){
   if(d && d.editId && d.sessions>0){ toast(`Sudah ada ${d.sessions} siswa yang memulai: soal tidak bisa ditambah atau dihapus. Isi soal dan kunci masih bisa diperbaiki.`,5000); return true; }
   return false;
 }
-async function addTime(examId){
-  const v = prompt("Tambah waktu berapa menit?\n\nBerlaku untuk semua siswa yang belum mengumpulkan ujian ini (timer mereka menyesuaikan dalam ±1 menit). Untuk mengubah durasi siswa yang belum mulai, gunakan Edit Soal & Pengaturan.", "10");
-  if(v===null) return;
-  const m = Math.round(+v);
-  if(!(m>=1 && m<=180)) return toast("Isi angka 1 sampai 180 menit");
-  const r = await api("extendTime",{token:state.token, examId, minutes:m});
-  if(!r || !r.ok) return toast((r && r.error) || "Gagal menambah waktu, coba lagi",3800);
-  toast(r.n ? `+${m} menit untuk ${r.n} siswa yang belum mengumpulkan` : "Tidak ada siswa yang sedang mengerjakan", 4500);
+function addTime(examId){
+  askNumber({
+    title:"Tambah Waktu Ujian", icon:"clock", value:10, min:1, max:180, yesLabel:"Tambahkan",
+    label:"Tambahan waktu dalam menit",
+    message:"Berlaku untuk semua siswa yang belum mengumpulkan ujian ini. Timer mereka menyesuaikan dalam ±1 menit.",
+    hint:"Menit (1 sampai 180). Untuk mengubah durasi siswa yang belum mulai, gunakan Edit Soal & Pengaturan.",
+    error:"Isi angka 1 sampai 180 menit",
+    onSubmit: async m=>{
+      const r = await api("extendTime",{token:state.token, examId, minutes:m});
+      if(!r || !r.ok) return toast((r && r.error) || "Gagal menambah waktu, coba lagi",3800);
+      toast(r.n ? `+${m} menit untuk ${r.n} siswa yang belum mengumpulkan` : "Tidak ada siswa yang sedang mengerjakan", 4500);
+    }
+  });
 }
 
 /* ============================================================
@@ -1244,8 +1267,11 @@ function wizGo(v){
 }
 function cancelBuild(){
   const eg = !!state.examDraft.editId;
-  if(state.examDraft.questions.length && !confirm(eg ? "Batalkan perubahan? Ujian tetap seperti sebelum diedit." : "Batalkan pembuatan ujian? Soal yang sudah dibuat akan hilang.")) return;
-  nav("teacherDash");
+  if(!state.examDraft.questions.length) return nav("teacherDash");
+  ask(eg ? "Ujian tetap seperti sebelum diedit." : "Soal yang sudah dibuat akan hilang dan tidak dapat dikembalikan.",
+      eg ? "Batalkan perubahan" : "Batalkan pembuatan",
+      ()=>nav("teacherDash"),
+      {title: eg ? "Batalkan perubahan?" : "Batalkan pembuatan ujian?", danger:true, icon:"back", noLabel:"Lanjut mengedit"});
 }
 function wizSteps(cur){
   const d = state.examDraft, nT = d.questions.filter(q=>!isSim(q)).length, nS = d.questions.filter(isSim).length;
@@ -1257,8 +1283,9 @@ const wizNav = (left,right) => `<div class="wiz-nav">${left}${right}</div>`;
 const removeQuestion = i => {
   if(structLocked()) return;
   const q = state.examDraft.questions[i];
-  if(q && String(q.soal||"").trim() && !confirm("Hapus soal ini?")) return;
-  state.examDraft.questions.splice(i,1); render();
+  const doRemove = ()=>{ state.examDraft.questions.splice(i,1); render(); };
+  if(q && String(q.soal||"").trim()) ask("Soal yang dihapus tidak dapat dikembalikan.", "Hapus", doRemove, {title:"Hapus soal ini?", danger:true});
+  else doRemove();
 };
 function setTF(i,v){ state.examDraft.questions[i].benar = v; const y = window.scrollY; render(); window.scrollTo(0,y); }
 function afterAdd(){ setTimeout(()=>{ const l = document.querySelectorAll(".qbuild"); if(l.length) l[l.length-1].scrollIntoView({behavior:"smooth",block:"center"}); },60); }
@@ -1708,7 +1735,7 @@ function unlockStudent(resultId){
     if(!res.ok) return toast(res.error||"Gagal membuka kunci. Pastikan Code.gs sudah diperbarui.",3500);
     toast("Kunci dibuka. Minta siswa masuk kembali.",3500);
     openRecap(exam.id);
-  });
+  }, {title:"Buka kunci ujian?", icon:"unlock"});
 }
 function formatEssayForExport(r, ex){
   const ea = r.essayAnswers || {};
@@ -2066,11 +2093,49 @@ function openGuard(cls, html){
   watch.observe(document.body,{childList:true});
   return el;
 }
-function ask(message, yesLabel, onYes){
-  const el = openGuard("ask", `<div class="gcard" role="dialog" aria-modal="true"><h2>Konfirmasi</h2><p>${esc(message)}</p>
-    <div class="grid2"><button class="btn btn-outline" data-no>Batal</button><button class="btn btn-primary" data-yes>${esc(yesLabel)}</button></div></div>`);
+const ASK_ICON = {
+  help: sv('<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 015 .5c0 1.500-2.500 2-2.500 3.500M12 17h.01"/>'),
+  trash: sv('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>'),
+  clock: sv('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  power: sv('<path d="M12 3v9M6.300 6.300a8 8 0 1011.400 0"/>'),
+  unlock: sv('<rect x="5" y="11" width="14" height="10" rx="2.500"/><path d="M8 11V8a4 4 0 017.500-2M12 15v2.500"/>'),
+  send: sv('<path d="M4 12l16-8-6 16-3-7z"/>'),
+  back: sv('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>')
+};
+const askKeys = (el, onNo) => el.addEventListener("keydown", e=>{ if(e.key==="Escape" && !inExam()){ e.preventDefault(); e.stopPropagation(); onNo(); } });
+function ask(message, yesLabel, onYes, opts){
+  opts = opts || {};
+  const msg = String(message);
+  const el = openGuard("ask" + (opts.danger ? " danger" : "") + (msg.includes("\n") ? " multi" : ""),
+    `<div class="gcard" role="alertdialog" aria-modal="true" aria-labelledby="askT" aria-describedby="askM">
+    <div class="gicon">${ASK_ICON[opts.icon || (opts.danger ? "trash" : "help")]}</div>
+    <h2 id="askT">${esc(opts.title || "Konfirmasi")}</h2><p id="askM">${esc(msg)}</p>
+    <div class="grid2"><button class="btn btn-outline" data-no>${esc(opts.noLabel || "Batal")}</button><button class="btn ${opts.danger ? "btn-solid-danger" : "btn-primary"}" data-yes>${esc(yesLabel)}</button></div></div>`);
   el.querySelector("[data-no]").onclick = closeGuard;
   el.querySelector("[data-yes]").onclick = ()=>{ closeGuard(); onYes(); };
+  askKeys(el, closeGuard);
+  if(!inExam()) el.querySelector("[data-no]").focus();
+}
+/* Input angka bergaya dialog (pengganti prompt bawaan browser) */
+function askNumber(o){
+  const el = openGuard("ask", `<div class="gcard" role="dialog" aria-modal="true" aria-labelledby="askT" aria-describedby="askM">
+    <div class="gicon">${ASK_ICON[o.icon || "clock"]}</div>
+    <h2 id="askT">${esc(o.title)}</h2><p id="askM">${esc(o.message)}</p>
+    <input class="ginput" type="number" inputmode="numeric" min="${o.min}" max="${o.max}" step="1" value="${o.value}" aria-label="${esc(o.label || o.title)}">
+    <small class="ghint">${esc(o.hint || "")}</small><span class="gerr" role="alert"></span>
+    <div class="grid2"><button class="btn btn-outline" data-no>Batal</button><button class="btn btn-primary" data-yes>${esc(o.yesLabel)}</button></div></div>`);
+  const inp = el.querySelector("input"), err = el.querySelector(".gerr");
+  const submit = ()=>{
+    const m = Math.round(+inp.value);
+    if(inp.value==="" || !(m>=o.min && m<=o.max)){ err.textContent = o.error; inp.focus(); inp.select(); return; }
+    closeGuard(); o.onSubmit(m);
+  };
+  el.querySelector("[data-no]").onclick = closeGuard;
+  el.querySelector("[data-yes]").onclick = submit;
+  inp.addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); submit(); } });
+  inp.addEventListener("input", ()=>{ err.textContent = ""; });
+  askKeys(el, closeGuard);
+  inp.focus(); inp.select();
 }
 const strikes = n => `<div class="strikes" aria-label="Pelanggaran ${n} dari ${MAX_LANGGAR}">${[1,2,3].map(k=>`<i class="${k<=n?"on":""}"></i>`).join("")}</div>`;
 function showWarning(n, reason){
@@ -2496,7 +2561,7 @@ function confirmSubmitAsk(){
   let msg = "Kumpulkan jawaban sekarang?";
   if(answered < total) msg = `Masih ada ${total-answered} soal belum dijawab. Tetap kumpulkan?`;
   else if(flaggedCount > 0) msg = `Anda masih menandai ${flaggedCount} soal untuk ditinjau. Tetap kumpulkan?`;
-  ask(msg, "Kumpulkan", submitExam);
+  ask(msg, "Kumpulkan", submitExam, {title:"Kumpulkan jawaban?", icon:"send", noLabel:"Kembali"});
 }
 async function submitExam(){
   if(state.submitting) return; // cegah pengiriman ganda (mis. klik dobel / tombol enter berulang)
