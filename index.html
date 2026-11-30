@@ -2161,7 +2161,12 @@ function blockPaste(e){
   e.preventDefault(); e.stopPropagation();
   markViolation("Mencoba menempelkan teks (paste) ke jawaban", false);
 }
-function blockInsert(e){ if(e.inputType==="insertFromPaste" || e.inputType==="insertFromDrop") blockPaste(e); }
+function blockInsert(e){
+  const t = e.inputType;
+  if(t==="insertFromPaste" || t==="insertFromDrop" || t==="insertFromYank" || t==="insertFromPasteAsQuotation") return blockPaste(e);
+  // sebagian papan ketik HP menempel dari riwayat clipboard sebagai "ketikan" satu blok panjang
+  if((t==="insertText" || t==="insertReplacementText") && String(e.data||"").length > 25) blockPaste(e);
+}
 function blockKeys(e){
   if(!inExam()) return;
   const k = String(e.key).toLowerCase(), mod = e.ctrlKey || e.metaKey;
@@ -2380,6 +2385,16 @@ function selectAnswer(i, letter){
 function updateEssayAnswer(i, val){
   // Sengaja TIDAK memanggil render() penuh saat mengetik agar kursor di textarea tidak loncat
   // dan performa tetap ringan untuk jawaban esai yang panjang. Hanya elemen terkait diperbarui.
+  // Jaring pengaman terakhir: bila isi esai tiba-tiba bertambah banyak dalam satu kali input (lolos dari event paste), batalkan.
+  if(guard.on && state.view==="exam" && i!=="p" && state.currentExam && state.currentExam.questions[i] && state.currentExam.questions[i].type==="esai"){
+    const prev = String(state.answers[i]||"");
+    if(String(val).length - prev.length > 50){
+      const el = document.getElementById("essayInput"+i);
+      if(el){ el.value = prev; try{ el.setSelectionRange(prev.length, prev.length); }catch(x){} }
+      markViolation("Mencoba menempelkan teks (paste) ke jawaban", false);
+      return;
+    }
+  }
   state.answers[i] = val;
   const answeredCount = Object.keys(state.answers).filter(k=>String(state.answers[k]||"").trim()!=="").length;
   const countEl = document.getElementById('answeredCount');
