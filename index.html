@@ -725,8 +725,39 @@ const setTok = (e,n,t) => { try{ localStorage.setItem(tokKey(e,n), t); }catch(x)
 const GURU_KEY = "calm_guru_tok";
 const loadGuruTok = () => { try{ return sessionStorage.getItem(GURU_KEY) || ""; }catch(x){ return ""; } };
 const saveGuruTok = t => { try{ t ? sessionStorage.setItem(GURU_KEY, t) : sessionStorage.removeItem(GURU_KEY); }catch(x){} };
-function teacherLogout(){ state.token = ""; saveGuruTok(""); state.examList = []; nav("home"); }
-async function api(action, data={}, tries=4){
+function teacherLogout(){ state.token = ""; saveGuruTok(""); state.examList = []; cacheClear(); nav("home"); }
+/* ---------- Cache 5 menit (memori, hilang saat halaman ditutup) ----------
+   Hanya untuk permintaan baca. Setiap aksi tulis menghapus cache terkait agar data tidak basi.
+   Permintaan identik yang sedang berjalan digabung menjadi satu. */
+const CACHE_TTL = 5*60*1000;
+const CACHE_KEY = {
+  listExams: d => "list",
+  getExam:   d => "exam|" + String(d.code||"").trim().toUpperCase(),
+  recap:     d => "recap|" + d.examId
+};
+const CACHE_BUST = ["createExam","updateExam","setActive","extendTime","unlock"];
+const apiCache = new Map(), apiInflight = new Map();
+const cacheClear = () => { apiCache.clear(); apiInflight.clear(); };
+const cacheAge = k => { const h = apiCache.get(k); return h ? Date.now()-h.t : Infinity; };
+async function api(action, data={}, tries=4, opts={}){
+  const kf = CACHE_KEY[action], key = kf ? kf(data) : null;
+  if(key){
+    const h = apiCache.get(key);
+    if(h && !opts.fresh && Date.now()-h.t < CACHE_TTL) return h.v;
+    if(h && (opts.fresh || Date.now()-h.t >= CACHE_TTL)) apiCache.delete(key);
+    if(apiInflight.has(key) && !opts.fresh) return apiInflight.get(key);
+    const p = apiNet(action, data, tries).then(j=>{
+      if(j && j.ok) apiCache.set(key,{t:Date.now(), v:j});
+      return j;
+    }).finally(()=>{ if(apiInflight.get(key)===p) apiInflight.delete(key); });
+    apiInflight.set(key,p);
+    return p;
+  }
+  const j = await apiNet(action, data, tries);
+  if(CACHE_BUST.includes(action) && j && j.ok) cacheClear();
+  return j;
+}
+async function apiNet(action, data={}, tries=4){
   for(let i=0;i<tries;i++){
     try{
       const body = JSON.stringify({action,...(TOKA.includes(action) && state.tok ? {tok:state.tok, catatan:state.nlog||[]} : {}),...data});
@@ -1130,12 +1161,13 @@ async function teacherLogin(){
 /* ============================================================
    6) VIEW: TEACHER DASHBOARD
    ============================================================ */
-async function loadExamList(){
+async function loadExamList(fresh){
   if(!firebaseReady) return;
-  const r = await api("listExams",{token:state.token});
+  const r = await api("listExams",{token:state.token},4,{fresh:!!fresh});
   if(r.ok) state.examList = r.exams; else toast(r.error||"Gagal memuat daftar ujian");
   if(state.view==="teacherDash") render(); // jangan menggambar ulang halaman lain (mis. saat guru sudah di halaman buat soal)
 }
+async function refreshExamList(b){ if(b){ b.disabled = true; b.textContent = "Memuat…"; } await loadExamList(true); }
 function viewTeacherDash(){
   const hideInactive = !!state.hideInactiveExams;
   // Ujian aktif ditampilkan lebih dulu supaya dashboard tidak bertumpuk dengan ujian lama
@@ -1148,10 +1180,13 @@ function viewTeacherDash(){
     <div style="height:16px"></div>
     <div class="row-between">
       <h3 style="margin:0">Ujian Saya</h3>
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer">
-        <input type="checkbox" style="width:auto;margin:0" ${hideInactive?"checked":""} onchange="state.hideInactiveExams=this.checked;render()">
-        Sembunyikan nonaktif
-      </label>
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="btn btn-outline btn-sm" style="width:auto;margin:0" onclick="refreshExamList(this)">↻ Segarkan</button>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer">
+          <input type="checkbox" style="width:auto;margin:0" ${hideInactive?"checked":""} onchange="state.hideInactiveExams=this.checked;render()">
+          Sembunyikan nonaktif
+        </label>
+      </div>
     </div>
     <div style="height:6px"></div>
     ${list.length===0 ? `<div class="empty"><div class="icon">${I.inbox}</div>Belum ada ujian ${hideInactive ? "aktif" : "dibuat"}</div>` :
@@ -1651,14 +1686,14 @@ function viewExamCreated(){
 /* ============================================================
    8) VIEW: RECAP HASIL (guru)
    ============================================================ */
-async function openRecap(examId){
+async function openRecap(examId, fresh){
   const ex = state.examList.find(e=>e.id===examId) || {};
   state.recapExam = {id:examId, ...ex};
   state.recapFilter = {kelas:"", jurusan:""};
   state.recapResults = [];
   nav("recap");
   try{
-    const r = await api("recap",{token:state.token,examId}); state.recapResults = r.ok ? r.results : [];
+    const r = await api("recap",{token:state.token,examId},4,{fresh:!!fresh}); state.recapResults = r.ok ? r.results : []; state.recapAt = isFinite(cacheAge("recap|"+examId)) ? Date.now() - cacheAge("recap|"+examId) : 0;
     if(!r.ok) toast(r.error||"Gagal memuat rekap, coba lagi",3500);
   }catch(e){ console.error(e); toast("Gagal memuat rekap, coba lagi",3500); }
   render();
@@ -1692,6 +1727,7 @@ function viewRecap(){
       <div class="acts">
         <button class="btn btn-outline btn-sm" onclick="startEditExam('${ex.id}')">✎ Edit Soal &amp; Pengaturan</button>
         <button class="btn btn-outline btn-sm" onclick="addTime('${ex.id}')">⏱ Tambah Waktu</button>
+        <button class="btn btn-outline btn-sm" onclick="openRecap('${ex.id}',true)" title="Ambil data terbaru dari server">↻ Segarkan${state.recapAt ? " · " + new Date(state.recapAt).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}) : ""}</button>
         ${(ex.questions||[]).some(isSim) ? `<button class="btn btn-outline btn-sm" onclick="exportSimExam('${ex.id}')">⬇ Ekspor Soal Simulasi</button>` : ""}
         <button class="btn btn-sm ${ex.active!==false?'btn-danger':'btn-success'}" onclick="toggleExamActive('${ex.id}',${ex.active!==false})">${ex.active!==false?'Nonaktifkan Ujian Ini':'✓ Aktifkan Kembali'}</button>
       </div>
